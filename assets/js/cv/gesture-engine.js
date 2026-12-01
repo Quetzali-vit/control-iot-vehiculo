@@ -155,7 +155,7 @@ export class MotorGestos {
       // «OK» (pinza cerrada): el índice queda a medio doblar, por eso va primero
       if (m.pinza <= umbrales.pinzaCerrada && [medio, anular, menique].every((d) => d.estado === E)) {
         return MotorGestos.#resultado("PINZA_CERRADA", {
-          comando: GESTO_A_COMANDO.CERRAR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaCerrada, 0.3),
+          comando: GESTO_A_COMANDO.GIRAR_IZQUIERDA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaCerrada, 0.3),
           detalle: `pinza ${m.pinza.toFixed(2)}`,
         });
       }
@@ -175,7 +175,7 @@ export class MotorGestos {
         // Un dedo: con el pulgar bien separado es «L» (abrir pala); si no, subir brazo
         if (m.pulgar.estado === "extendido" && m.pinza >= umbrales.pinzaAbierta) {
           return MotorGestos.#resultado("PINZA_ABIERTA", {
-            comando: GESTO_A_COMANDO.ABRIR_PALA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaAbierta, 0.4),
+            comando: GESTO_A_COMANDO.GIRAR_DERECHA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaAbierta, 0.4),
             detalle: `pinza ${m.pinza.toFixed(2)}`,
           });
         }
