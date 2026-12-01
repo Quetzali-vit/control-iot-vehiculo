@@ -3,89 +3,100 @@
 import { CONFIG } from "../config.js";
 import { Dom } from "../utils/dom.js";
 
-// Iconos; un comando desconocido usa uno genérico
-const ICONOS = {
-  ENCENDER_APAGAR: "bi-power",
-  SONIDO: "bi-volume-up-fill",
-  LUZ: "bi-lightbulb-fill",
-  AVANZAR_GIRO_IZQUIERDA: "bi-arrow-up-left-circle-fill",
-  RETROCEDER_GIRO_IZQ_PALA: "bi-arrow-down-left-circle-fill",
-  AVANZAR_GIRO_IZQ_PALA: "bi-arrow-up-left-square-fill",
-  SUBIR_BRAZO: "bi-chevron-double-up",
-  BAJAR_BRAZO: "bi-chevron-double-down",
-  ABRIR_PALA: "bi-arrows-angle-expand",
-  CERRAR_PALA: "bi-arrows-angle-contract",
-};
+export class Botones {
+  // Iconos; un comando desconocido usa uno genérico
+  static ICONOS = {
+    ENCENDER_APAGAR: "bi-power",
+    SONIDO: "bi-volume-up-fill",
+    LUZ: "bi-lightbulb-fill",
+    AVANZAR_GIRO_IZQUIERDA: "bi-arrow-up-left-circle-fill",
+    RETROCEDER_GIRO_IZQ_PALA: "bi-arrow-down-left-circle-fill",
+    AVANZAR_GIRO_IZQ_PALA: "bi-arrow-up-left-square-fill",
+    SUBIR_BRAZO: "bi-chevron-double-up",
+    BAJAR_BRAZO: "bi-chevron-double-down",
+    ABRIR_PALA: "bi-arrows-angle-expand",
+    CERRAR_PALA: "bi-arrows-angle-contract",
+  };
 
-// Textos más cortos para el botón (el nombre real sigue en el título y en el registro)
-const ETIQUETAS = {
-  ENCENDER_APAGAR: "Encender / apagar",
-  AVANZAR_GIRO_IZQUIERDA: "Avanzar + giro izq.",
-  RETROCEDER_GIRO_IZQ_PALA: "Retroceder + giro izq. + pala",
-  AVANZAR_GIRO_IZQ_PALA: "Avanzar + giro izq. + pala",
-};
+  // Textos más cortos para el botón (el nombre real sigue en el título y en el registro)
+  static ETIQUETAS = {
+    ENCENDER_APAGAR: "Encender / apagar",
+    AVANZAR_GIRO_IZQUIERDA: "Avanzar + giro izq.",
+    RETROCEDER_GIRO_IZQ_PALA: "Retroceder + giro izq. + pala",
+    AVANZAR_GIRO_IZQ_PALA: "Avanzar + giro izq. + pala",
+  };
 
-// Color de cada tecla (el resto usa el violeta por defecto)
-const TONOS = { ENCENDER_APAGAR: "verde", SONIDO: "cian", LUZ: "ambar" };
+  // Color de cada tecla (el resto usa el violeta por defecto)
+  static TONOS = { ENCENDER_APAGAR: "verde", SONIDO: "cian", LUZ: "ambar" };
 
-// Funciones del control primero; después el resto por código
-const PRIORIDAD = ["ENCENDER_APAGAR", "SONIDO", "LUZ"];
+  // Funciones del control primero; después el resto por código
+  static PRIORIDAD = ["ENCENDER_APAGAR", "SONIDO", "LUZ"];
 
-const NOMBRE_POTENCIA = "ENCENDER_APAGAR";
-const NOMBRE_SONIDO = "SONIDO";
+  static NOMBRE_POTENCIA = "ENCENDER_APAGAR";
+  static NOMBRE_SONIDO = "SONIDO";
 
-const NOMBRES_JOYSTICK = new Set([
-  ...Object.values(CONFIG.JOYSTICK),
-  ...Object.values(CONFIG.JOYSTICK_BRAZO),
-  CONFIG.COMANDO_DETENER,
-  ...CONFIG.COMANDOS_OCULTOS,
-]);
+  static NOMBRES_JOYSTICK = new Set([
+    ...Object.values(CONFIG.JOYSTICK),
+    ...Object.values(CONFIG.JOYSTICK_BRAZO),
+    CONFIG.COMANDO_DETENER,
+    ...CONFIG.COMANDOS_OCULTOS,
+  ]);
 
-export function crearBotones(store, coordinador) {
-  const contenedor = Dom.$("#botones");
-  const vacio = Dom.$("#botones-vacio");
-  let firma = "";
-  let temporizadorLiberar = null;
+  #store;
+  #coordinador;
+  #contenedor = Dom.$("#botones");
+  #vacio = Dom.$("#botones-vacio");
+  #firma = "";
+  #temporizadorLiberar = null;
+
+  constructor(store, coordinador) {
+    this.#store = store;
+    this.#coordinador = coordinador;
+    store.subscribe((s) => this.#render(s));
+    this.#render(store.get());
+  }
 
   // Animación al aceptar el comando: onda verde al encender, onda roja al apagar, pulso para el resto
-  function reiniciarAnimacion(boton, clase) {
+  static #reiniciarAnimacion(boton, clase) {
     boton.classList.remove("anim-on", "anim-off", "anim-sonido");
     void boton.offsetWidth; // reinicia la animación aunque se repita
     boton.classList.add(clase);
     setTimeout(() => boton.classList.remove(clase), 900);
   }
 
-  function animar(boton, comando) {
-    if (comando.nombre === NOMBRE_POTENCIA) {
+  #animar(boton, comando) {
+    const store = this.#store;
+    if (comando.nombre === Botones.NOMBRE_POTENCIA) {
       const encendido = !store.get().encendido;
       // Al encender, el carrito arranca sonando, así que el sonido vuelve a "encendido"
       store.set({ encendido, sonido: true });
-      reiniciarAnimacion(boton, encendido ? "anim-on" : "anim-off");
-    } else if (comando.nombre === NOMBRE_SONIDO) {
+      Botones.#reiniciarAnimacion(boton, encendido ? "anim-on" : "anim-off");
+    } else if (comando.nombre === Botones.NOMBRE_SONIDO) {
       const sonido = !store.get().sonido;
       store.set({ sonido });
-      reiniciarAnimacion(boton, sonido ? "anim-on" : "anim-off");
+      Botones.#reiniciarAnimacion(boton, sonido ? "anim-on" : "anim-off");
     } else {
-      reiniciarAnimacion(boton, "anim-sonido");
+      Botones.#reiniciarAnimacion(boton, "anim-sonido");
     }
   }
 
-  async function pulsar(boton, comando) {
+  async #pulsar(boton, comando) {
+    const store = this.#store;
     if (boton.dataset.fase === "enviando") return;
     boton.dataset.fase = "enviando";
     boton.setAttribute("aria-busy", "true");
     // Mientras este botón actúa, todo lo demás se bloquea (hasta que termine o se pulse DETENER)
     const dueno = `boton:${comando.codigo}`;
     store.set({ activo: dueno });
-    clearTimeout(temporizadorLiberar);
-    temporizadorLiberar = setTimeout(() => {
+    clearTimeout(this.#temporizadorLiberar);
+    this.#temporizadorLiberar = setTimeout(() => {
       if (store.get().activo === dueno) store.set({ activo: null });
     }, CONFIG.MOVIMIENTO_VISUAL_MS);
-    const resultado = await coordinador.solicitar(comando, "boton");
+    const resultado = await this.#coordinador.solicitar(comando, "boton");
     boton.removeAttribute("aria-busy");
-    if (resultado.ok) animar(boton, comando);
+    if (resultado.ok) this.#animar(boton, comando);
     if (!resultado.ok && store.get().activo === dueno) {
-      clearTimeout(temporizadorLiberar);
+      clearTimeout(this.#temporizadorLiberar);
       store.set({ activo: null });
     }
     const fase = resultado.ok ? "aceptado" : (resultado.motivo === "error" ? "error" : "");
@@ -97,46 +108,47 @@ export function crearBotones(store, coordinador) {
     }
   }
 
-  function crearBoton(comando) {
+  #crearBoton(comando) {
+    const etiqueta = Botones.ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre);
     const boton = Dom.crear("button", { clase: "boton-comando boton-redondo", atributos: { type: "button" } }, [
       Dom.crear("span", { clase: "redondo-codigo", texto: String(comando.codigo), atributos: { "aria-hidden": "true" } }),
-      Dom.crear("span", { clase: "redondo-cuerpo" }, [Dom.icono(ICONOS[comando.nombre] ?? "bi-record-circle")]),
-      Dom.crear("span", { clase: "redondo-texto visually-hidden", texto: ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre) }),
+      Dom.crear("span", { clase: "redondo-cuerpo" }, [Dom.icono(Botones.ICONOS[comando.nombre] ?? "bi-record-circle")]),
+      Dom.crear("span", { clase: "redondo-texto visually-hidden", texto: etiqueta }),
     ]);
     boton.dataset.codigo = String(comando.codigo);
-    boton.dataset.tono = TONOS[comando.nombre] ?? "violeta";
-    if (comando.nombre === NOMBRE_POTENCIA) boton.dataset.potencia = store.get().encendido ? "on" : "off";
-    if (comando.nombre === NOMBRE_SONIDO) boton.dataset.sonido = "off";
-    const nombre = ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre);
-    boton.title = `${nombre} (código ${comando.codigo})`;
+    boton.dataset.tono = Botones.TONOS[comando.nombre] ?? "violeta";
+    if (comando.nombre === Botones.NOMBRE_POTENCIA) boton.dataset.potencia = this.#store.get().encendido ? "on" : "off";
+    if (comando.nombre === Botones.NOMBRE_SONIDO) boton.dataset.sonido = "off";
+    boton.title = `${etiqueta} (código ${comando.codigo})`;
     let ultimoToque = 0;
     boton.addEventListener("click", () => {
       const ahora = Date.now();
       if (ahora - ultimoToque < CONFIG.BOTON_ENFRIAMIENTO_MS) return; // evita ráfagas
       ultimoToque = ahora;
-      pulsar(boton, comando);
+      this.#pulsar(boton, comando);
     });
     return boton;
   }
 
-  function construir(catalogo) {
+  #construir(catalogo) {
+    const prioridad = Botones.PRIORIDAD;
     const resto = catalogo
-      .filter((c) => !NOMBRES_JOYSTICK.has(c.nombre))
+      .filter((c) => !Botones.NOMBRES_JOYSTICK.has(c.nombre))
       .sort((a, b) => {
-        const pa = PRIORIDAD.indexOf(a.nombre);
-        const pb = PRIORIDAD.indexOf(b.nombre);
+        const pa = prioridad.indexOf(a.nombre);
+        const pb = prioridad.indexOf(b.nombre);
         if (pa !== pb) return (pa === -1 ? 99 : pa) - (pb === -1 ? 99 : pb);
         return a.codigo - b.codigo;
       });
-    contenedor.replaceChildren(...resto.map(crearBoton));
-    vacio.hidden = resto.length > 0;
+    this.#contenedor.replaceChildren(...resto.map((c) => this.#crearBoton(c)));
+    this.#vacio.hidden = resto.length > 0;
   }
 
-  function render(s) {
+  #render(s) {
     const nueva = s.catalogo.map((c) => `${c.id_comando}:${c.codigo}:${c.nombre}`).join("|");
-    if (nueva !== firma) {
-      firma = nueva;
-      construir(s.catalogo);
+    if (nueva !== this.#firma) {
+      this.#firma = nueva;
+      this.#construir(s.catalogo);
     }
     const base = !s.catalogoListo || Boolean(s.demoActiva);
     for (const boton of document.querySelectorAll("#botones .boton-comando")) {
@@ -159,7 +171,4 @@ export function crearBotones(store, coordinador) {
       }
     }
   }
-
-  store.subscribe(render);
-  render(store.get());
 }

@@ -85,6 +85,24 @@ control-iot-vehiculo/
     └── favicon.svg, favicon-32.png, apple-touch-icon.png
 ```
 
+## Programación orientada a objetos
+
+Todo el frontend está escrito con **clases de JavaScript (ES2022)**: no hay funciones sueltas, solo clases y constantes de configuración. Cada clase guarda su estado en **campos privados** (`#campo`), expone pocos métodos públicos y recibe sus dependencias por el constructor (inyección de dependencias), así que cada pieza se puede probar por separado.
+
+| Capa | Clases |
+|---|---|
+| Arranque | `AplicacionControl` (acceso o plataforma, cierre de sesión), `Plataforma` (arma CONTROL / MONITOREO / ADMIN según el rol), `JoystickPlataforma` |
+| Red | `ClienteHttp`, `ErrorApi`, `Servicios` (instancia única `servicios`), `ClienteWs` |
+| Estado | `Store` (patrón observador), `Sesion` (`sesion`), `ContextoVehiculo` (`contexto`), `MonitorSalud` |
+| Lógica | `CoordinadorComandos`, `ControlDemo`, `Joystick`, `Monitor` |
+| Vista | `Indicadores`, `Mensajes`, `Botones`, `PanelDemo`, `VistaMonitoreo`, `PantallaAcceso`, `Cuenta`, `MisVehiculos`, `EditorDemos`, `VistaAdmin` |
+| Gestos (5.1) | `PanelGestos`, `Camara`, `DetectorManos`, `MotorGestos`, `GeometriaMano`, `ControladorComandos`, `AdaptadorCoordinador`, `Leyenda` |
+| Utilidades | `Dom`, `Fechas`, `Errores` (métodos estáticos) |
+
+Principios aplicados: **encapsulamiento** (campos y métodos `#privados`), **composición** (`Plataforma` se compone de los demás objetos), **observador** (las vistas se suscriben al `Store`), **instancia única** para sesión, contexto y servicios, y **adaptador** (`AdaptadorCoordinador` conecta los gestos con el mismo coordinador que usan los botones).
+
+`pruebas/arnes.html` es un banco de pruebas que simula la API y el WebSocket, recorre la interfaz como USUARIO y como ADMIN y compara peticiones y textos con una referencia. Con él se comprobó que la versión orientada a objetos se comporta igual que la anterior.
+
 ## Contrato real de la API usado
 
 | Uso | Método y ruta | Clave | Respuesta |

@@ -20,18 +20,27 @@ const EVENTOS_MOVIMIENTO = new Set(["movimiento"]);
 // Eventos de DEMO: actualizan la tarjeta, no el historial individual
 const EVENTOS_DEMO_ESTADO = new Set(["demo_movimiento", "demo_inicio", "demo_fin", "demo_cancelada"]);
 
-export function crearMonitor({ servicios, store, avisar }) {
+export class Monitor {
+  #servicios;
+  #store;
+  #avisar;
   // Sellos crecientes: descartan respuestas que lleguen fuera de orden
-  let selloEstado = 0;
-  let selloHistorial = 0;
-  let ultimoEstadoAplicado = 0;
-  let ultimoHistorialAplicado = 0;
-  let historialPendiente = null;   // temporizador de la resincronización agrupada
-  let historialEnCurso = false;
-  let historialRepetir = false;
+  #selloEstado = 0;
+  #selloHistorial = 0;
+  #ultimoEstadoAplicado = 0;
+  #ultimoHistorialAplicado = 0;
+  #historialPendiente = null;   // temporizador de la resincronización agrupada
+  #historialEnCurso = false;
+  #historialRepetir = false;
+
+  constructor({ servicios, store, avisar }) {
+    this.#servicios = servicios;
+    this.#store = store;
+    this.#avisar = avisar;
+  }
 
   /** Normaliza EstadoRespuesta a lo que pinta la tarjeta. */
-  function aUltimoMovimiento(datos, origen) {
+  #aUltimoMovimiento(datos, origen) {
     return {
       comando: datos.comando ?? null,
       codigo: Number.isInteger(datos.codigo) ? datos.codigo : null,
@@ -44,7 +53,7 @@ export function crearMonitor({ servicios, store, avisar }) {
   }
 
   /** ¿La información nueva es posterior a la que ya está en pantalla? */
-  function esMasNuevo(nuevo, actual) {
+  #esMasNuevo(nuevo, actual) {
     if (!actual) return true;
     const fNuevo = Fechas.aFecha(nuevo.fecha);
     const fActual = Fechas.aFecha(actual.fecha);
@@ -57,48 +66,48 @@ export function crearMonitor({ servicios, store, avisar }) {
   }
 
   // ----- Último estado por REST -----
-  async function cargarEstado() {
-    const sello = ++selloEstado;
-    store.set({ estadoCargando: true });
+  async cargarEstado() {
+    const sello = ++this.#selloEstado;
+    this.#store.set({ estadoCargando: true });
     try {
-      const datos = await servicios.ultimoEstado();
-      if (sello < ultimoEstadoAplicado) return;           // respuesta atrasada
-      ultimoEstadoAplicado = sello;
-      const nuevo = aUltimoMovimiento(datos, "rest");
-      const actual = store.get().ultimoMovimiento;
-      if (esMasNuevo(nuevo, actual)) store.set({ ultimoMovimiento: nuevo });
-      store.set({ estadoCargando: false, estadoError: "" });
+      const datos = await this.#servicios.ultimoEstado();
+      if (sello < this.#ultimoEstadoAplicado) return;           // respuesta atrasada
+      this.#ultimoEstadoAplicado = sello;
+      const nuevo = this.#aUltimoMovimiento(datos, "rest");
+      const actual = this.#store.get().ultimoMovimiento;
+      if (this.#esMasNuevo(nuevo, actual)) this.#store.set({ ultimoMovimiento: nuevo });
+      this.#store.set({ estadoCargando: false, estadoError: "" });
     } catch (error) {
-      if (sello < ultimoEstadoAplicado) return;
-      store.set({ estadoCargando: false, estadoError: Errores.mensaje(error) });
+      if (sello < this.#ultimoEstadoAplicado) return;
+      this.#store.set({ estadoCargando: false, estadoError: Errores.mensaje(error) });
     }
   }
 
   // ----- Historial persistido por REST -----
-  async function cargarHistorial() {
-    if (historialEnCurso) {          // evita consultas simultáneas
-      historialRepetir = true;
+  async cargarHistorial() {
+    if (this.#historialEnCurso) {          // evita consultas simultáneas
+      this.#historialRepetir = true;
       return;
     }
-    historialEnCurso = true;
-    const sello = ++selloHistorial;
-    store.set({ historialCargando: true });
+    this.#historialEnCurso = true;
+    const sello = ++this.#selloHistorial;
+    this.#store.set({ historialCargando: true });
     try {
-      const { movimientos, total } = await servicios.historial();
-      if (sello >= ultimoHistorialAplicado) {
-        ultimoHistorialAplicado = sello;
-        store.set({ historial: movimientos, historialTotal: total,
+      const { movimientos, total } = await this.#servicios.historial();
+      if (sello >= this.#ultimoHistorialAplicado) {
+        this.#ultimoHistorialAplicado = sello;
+        this.#store.set({ historial: movimientos, historialTotal: total,
           historialCargando: false, historialError: "", historialListo: true });
       }
     } catch (error) {
-      if (sello >= ultimoHistorialAplicado) {
-        store.set({ historialCargando: false, historialError: Errores.mensaje(error) });
+      if (sello >= this.#ultimoHistorialAplicado) {
+        this.#store.set({ historialCargando: false, historialError: Errores.mensaje(error) });
       }
     } finally {
-      historialEnCurso = false;
-      if (historialRepetir) {        // llegaron más eventos mientras se consultaba
-        historialRepetir = false;
-        programarHistorial(0);
+      this.#historialEnCurso = false;
+      if (this.#historialRepetir) {        // llegaron más eventos mientras se consultaba
+        this.#historialRepetir = false;
+        this.#programarHistorial(0);
       }
     }
   }
@@ -108,20 +117,20 @@ export function crearMonitor({ servicios, store, avisar }) {
    * El backend escribe el registro justo después de publicar el evento, así que
    * se espera un momento antes de preguntar por la persistencia confirmada.
    */
-  function programarHistorial(espera = CONFIG.MONITOREO_RESINC_MS) {
-    clearTimeout(historialPendiente);
-    historialPendiente = setTimeout(cargarHistorial, espera);
+  #programarHistorial(espera = CONFIG.MONITOREO_RESINC_MS) {
+    clearTimeout(this.#historialPendiente);
+    this.#historialPendiente = setTimeout(() => this.cargarHistorial(), espera);
   }
 
   /** Carga inicial (al abrir MONITOREO) y resincronización tras reconectar. */
-  async function sincronizar({ motivo = "carga" } = {}) {
-    clearTimeout(historialPendiente);
-    store.set({ monitoreoSincronizado: motivo });
-    await Promise.allSettled([cargarEstado(), cargarHistorial()]);
+  async sincronizar({ motivo = "carga" } = {}) {
+    clearTimeout(this.#historialPendiente);
+    this.#store.set({ monitoreoSincronizado: motivo });
+    await Promise.allSettled([this.cargarEstado(), this.cargarHistorial()]);
   }
 
   /** Eventos del WebSocket compartido con CONTROL. */
-  function onEventoWs(evento) {
+  onEventoWs(evento) {
     if (!evento || typeof evento !== "object") return;
     if (evento.id_vehiculo !== undefined && evento.id_vehiculo !== contexto.actual()) return;
     const tipo = evento.evento;
@@ -137,39 +146,37 @@ export function crearMonitor({ servicios, store, avisar }) {
           // El timestamp de ese mensaje es solo la hora en que se abrió el WebSocket.
           fecha: tipo === "estado_actual" ? (evento.fecha_actualizacion ?? null) : (evento.timestamp ?? null),
           conectado: typeof evento.conectado === "boolean" ? evento.conectado
-            : Boolean(store.get().ultimoMovimiento?.conectado),
-          vehiculo: store.get().ultimoMovimiento?.vehiculo ?? null,
+            : Boolean(this.#store.get().ultimoMovimiento?.conectado),
+          vehiculo: this.#store.get().ultimoMovimiento?.vehiculo ?? null,
           origen: tipo === "estado_actual" ? "rest" : "wss",
           esDemo: EVENTOS_DEMO_ESTADO.has(tipo),
           recibido: Date.now(),
         };
-        if (esMasNuevo(nuevo, store.get().ultimoMovimiento)) store.set({ ultimoMovimiento: nuevo });
+        if (this.#esMasNuevo(nuevo, this.#store.get().ultimoMovimiento)) this.#store.set({ ultimoMovimiento: nuevo });
       }
     }
 
     // Solo un movimiento individual pide el historial confirmado.
     // Los pasos de DEMO no se guardan en historial_comandos, así que no se consulta.
-    if (EVENTOS_MOVIMIENTO.has(tipo)) programarHistorial();
+    if (EVENTOS_MOVIMIENTO.has(tipo)) this.#programarHistorial();
   }
 
   /** Tras recuperar el WebSocket se vuelve a leer todo: pudo perderse algún evento. */
-  function onReconexionWs() {
-    sincronizar({ motivo: "reconexion" });
-    avisar?.("WebSocket recuperado: se volvió a consultar el estado y el historial.", "ok");
+  onReconexionWs() {
+    this.sincronizar({ motivo: "reconexion" });
+    this.#avisar?.("WebSocket recuperado: se volvió a consultar el estado y el historial.", "ok");
   }
 
   /**
    * Cambio de unidad (4.3): se olvida todo lo de la unidad anterior y las
    * respuestas que aún vengan en camino para ella se descartan por sello.
    */
-  function reiniciar() {
-    clearTimeout(historialPendiente);
-    ultimoEstadoAplicado = ++selloEstado;
-    ultimoHistorialAplicado = ++selloHistorial;
-    historialRepetir = false;
-    store.set({ ultimoMovimiento: null, estadoError: "", historial: [], historialTotal: null,
+  reiniciar() {
+    clearTimeout(this.#historialPendiente);
+    this.#ultimoEstadoAplicado = ++this.#selloEstado;
+    this.#ultimoHistorialAplicado = ++this.#selloHistorial;
+    this.#historialRepetir = false;
+    this.#store.set({ ultimoMovimiento: null, estadoError: "", historial: [], historialTotal: null,
       historialListo: false, historialError: "" });
   }
-
-  return { sincronizar, onEventoWs, onReconexionWs, cargarHistorial, cargarEstado, reiniciar };
 }

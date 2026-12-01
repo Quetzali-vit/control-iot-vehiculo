@@ -10,39 +10,50 @@ import { contexto } from "../estado/contexto.js";
 import { Dom } from "../utils/dom.js";
 import { Errores } from "../utils/errores.js";
 
-export function mostrarAcceso(motivo = "") {
-  const pantalla = Dom.$("#acceso");
-  const formulario = Dom.$("#form-login");
-  const correo = Dom.$("#login-correo");
-  const contrasena = Dom.$("#login-contrasena");
-  const nota = Dom.$("#login-nota");
-  const boton = Dom.$("#btn-login");
-  const lista = Dom.$("#catalogo-lista");
-  const estadoCatalogo = Dom.$("#catalogo-estado");
-  const nombreInvitado = Dom.$("#invitado-nombre");
+export class PantallaAcceso {
+  #correo = Dom.$("#login-correo");
+  #contrasena = Dom.$("#login-contrasena");
+  #nota = Dom.$("#login-nota");
+  #boton = Dom.$("#btn-login");
+  #lista = Dom.$("#catalogo-lista");
+  #estadoCatalogo = Dom.$("#catalogo-estado");
+  #nombreInvitado = Dom.$("#invitado-nombre");
 
-  document.body.dataset.rol = "ANONIMO";
-  pantalla.hidden = false;
-  Dom.$("#app").hidden = true;
-  Dom.$("#nav").hidden = true;
+  /** Muestra el acceso; `motivo` explica por qué se cerró la sesión anterior. */
+  mostrar(motivo = "") {
+    document.body.dataset.rol = "ANONIMO";
+    Dom.$("#acceso").hidden = false;
+    Dom.$("#app").hidden = true;
+    Dom.$("#nav").hidden = true;
 
-  if (motivo) {
-    nota.textContent = motivo;
-    nota.dataset.tipo = "aviso";
+    if (motivo) {
+      this.#nota.textContent = motivo;
+      this.#nota.dataset.tipo = "aviso";
+    }
+
+    Dom.$("#mostrar-contrasena").addEventListener("change", (e) => {
+      this.#contrasena.type = e.target.checked ? "text" : "password";
+    });
+    Dom.$("#form-login").addEventListener("submit", (evento) => this.#iniciarSesion(evento));
+    Dom.$("#btn-recargar-catalogo").addEventListener("click", () => this.#cargarCatalogo());
+    this.#cargarCatalogo();
+    this.#correo.focus();
   }
 
-  Dom.$("#mostrar-contrasena").addEventListener("change", (e) => {
-    contrasena.type = e.target.checked ? "text" : "password";
-  });
-
-  formulario.addEventListener("submit", async (evento) => {
+  // =================================================================
+  // Interno
+  // =================================================================
+  async #iniciarSesion(evento) {
+    const correo = this.#correo;
+    const contrasena = this.#contrasena;
+    const nota = this.#nota;
     evento.preventDefault();
     if (!correo.value.trim() || !contrasena.value) {
       nota.textContent = "Escribe tu correo y tu contraseña.";
       nota.dataset.tipo = "aviso";
       return;
     }
-    boton.disabled = true;
+    this.#boton.disabled = true;
     nota.textContent = "Verificando…";
     nota.dataset.tipo = "";
     try {
@@ -53,18 +64,19 @@ export function mostrarAcceso(motivo = "") {
     } catch (error) {
       nota.textContent = error?.status === 401 ? "Correo o contraseña incorrectos." : Errores.mensaje(error);
       nota.dataset.tipo = "error";
-      boton.disabled = false;
+      this.#boton.disabled = false;
       contrasena.focus();
       contrasena.select();
     }
-  });
+  }
 
-  async function cargarCatalogo() {
+  async #cargarCatalogo() {
+    const estadoCatalogo = this.#estadoCatalogo;
     estadoCatalogo.hidden = false;
     estadoCatalogo.textContent = "Cargando catálogo…";
     try {
       const modelos = await servicios.catalogo();
-      lista.replaceChildren(...modelos.map(tarjetaModelo));
+      this.#lista.replaceChildren(...modelos.map((m) => this.#tarjetaModelo(m)));
       estadoCatalogo.hidden = modelos.length > 0;
       if (modelos.length === 0) estadoCatalogo.textContent = "Todavía no hay modelos publicados.";
     } catch (error) {
@@ -72,14 +84,14 @@ export function mostrarAcceso(motivo = "") {
     }
   }
 
-  function tarjetaModelo(m) {
+  #tarjetaModelo(m) {
     const libres = Number(m.disponibles) || 0;
     const exhibicion = Number(m.unidades_exhibicion) || 0;
     const boton = Dom.crear("button", { clase: "btn-probar", atributos: { type: "button" } }, [
       Dom.icono("bi-joystick"), Dom.crear("span", { texto: libres > 0 ? "Probar ahora" : exhibicion > 0 ? "Ocupado" : "No disponible" }),
     ]);
     boton.disabled = libres === 0;
-    boton.addEventListener("click", () => iniciarPrueba(m, boton));
+    boton.addEventListener("click", () => this.#iniciarPrueba(m, boton));
 
     let disponibilidad = "Sin unidades de exhibición";
     if (exhibicion > 0) disponibilidad = libres > 0 ? `${libres} de ${exhibicion} libre(s) para probar` : "En uso por otra persona. Intenta en unos minutos.";
@@ -100,12 +112,13 @@ export function mostrarAcceso(motivo = "") {
     ]);
   }
 
-  async function iniciarPrueba(modelo, boton) {
+  async #iniciarPrueba(modelo, boton) {
+    const estadoCatalogo = this.#estadoCatalogo;
     boton.disabled = true;
     estadoCatalogo.hidden = false;
     estadoCatalogo.textContent = `Reservando una unidad de «${modelo.nombre}»…`;
     try {
-      const prueba = await servicios.iniciarPrueba(modelo.id_modelo, nombreInvitado.value.trim() || "Invitado");
+      const prueba = await servicios.iniciarPrueba(modelo.id_modelo, this.#nombreInvitado.value.trim() || "Invitado");
       sesion.guardar({
         token: prueba.token,
         tipo: "invitado",
@@ -123,11 +136,7 @@ export function mostrarAcceso(motivo = "") {
         ? "Esa unidad ya la está probando otra persona. Intenta en unos minutos."
         : `No se pudo iniciar la prueba: ${Errores.mensaje(error)}`;
       boton.disabled = false;
-      cargarCatalogo();
+      this.#cargarCatalogo();
     }
   }
-
-  Dom.$("#btn-recargar-catalogo").addEventListener("click", cargarCatalogo);
-  cargarCatalogo();
-  correo.focus();
 }

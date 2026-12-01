@@ -18,75 +18,117 @@ import { Errores } from "../utils/errores.js";
 const ESTADOS = ["DISPONIBLE", "VENDIDO", "EXHIBICION", "INACTIVO"];
 const ESTADO_TEXTO = { DISPONIBLE: "Disponible", VENDIDO: "Vendida / asignada", EXHIBICION: "Exhibición", INACTIVO: "Inactiva" };
 
-export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana, alCambiarInventario, irAControl }) {
-  let pestana = "dashboard";
-  let datos = {
-    metricas: null, unidades: [], modelos: [], usuarios: [], auditoria: [],
-    sesiones: null, cuenta: null, comandosModelo: null,
-  };
-  let errores = {};
-  let editando = null;        // id_vehiculo del carrito que se edita
-  let cuentaId = null;        // id_usuario de la cuenta de cliente abierta
-  let modeloId = null;        // id_modelo cuyos movimientos y demo de fábrica se gestionan
-  let borradorDemo = [];      // pasos de la demo de fábrica en construcción
-  let nombreDemoB = "";
-  let descDemoB = "";
+export class VistaAdmin {
+  #contenedor;
+  #servicios;
+  #avisar;
+  #editorEnPestana;
+  #alCambiarInventario;
+  #irAControl;
+  #pestana;
+  #datos;
+  #errores;
+  #editando;
+  #cuentaId;
+  #modeloId;
+  #borradorDemo;
+  #nombreDemoB;
+  #descDemoB;
+  #pestanas;
+  #barra;
+  #cuerpo;
+  #cajaEditor;
+  #dialogo;
 
-  const pestanas = [
-    ["dashboard", "bi-speedometer2", "Dashboard"],
-    ["unidades", "bi-truck-front", "Carritos"],
-    ["modelos", "bi-box-seam", "Modelos"],
-    ["clientes", "bi-people", "Clientes"],
-    ["demos", "bi-collection-play", "Demos"],
-    ["auditoria", "bi-journal-check", "Auditoría"],
-  ];
+  constructor({ contenedor, servicios, avisar, editorEnPestana, alCambiarInventario, irAControl }) {
+    this.#contenedor = contenedor;
+    this.#servicios = servicios;
+    this.#avisar = avisar;
+    this.#editorEnPestana = editorEnPestana;
+    this.#alCambiarInventario = alCambiarInventario;
+    this.#irAControl = irAControl;
+    this.#pestana = "dashboard";
+    this.#datos = {
+      metricas: null, unidades: [], modelos: [], usuarios: [], auditoria: [],
+      sesiones: null, cuenta: null, comandosModelo: null,
+    };
+    this.#errores = {};
+    this.#editando = null;        // id_vehiculo del carrito que se edita
+    this.#cuentaId = null;        // id_usuario de la cuenta de cliente abierta
+    this.#modeloId = null;        // id_modelo cuyos movimientos y demo de fábrica se gestionan
+    this.#borradorDemo = [];      // pasos de la demo de fábrica en construcción
+    this.#nombreDemoB = "";
+    this.#descDemoB = "";
 
-  const barra = Dom.crear("div", { clase: "admin-tabs", atributos: { role: "tablist", "aria-label": "Secciones de administración" } },
-    pestanas.map(([clave, ico, texto]) => {
-      const b = Dom.crear("button", { clase: "admin-tab", atributos: { type: "button", role: "tab", "data-pestana": clave } }, [Dom.icono(ico), Dom.crear("span", { texto })]);
-      b.addEventListener("click", () => ir(clave));
-      return b;
-    }));
-  const cuerpo = Dom.crear("div", { clase: "admin-cuerpo" });
-  const cajaEditor = Dom.crear("div", { clase: "admin-editor" });
-  contenedor.replaceChildren(barra, cuerpo);
+    this.#pestanas = [
+      ["dashboard", "bi-speedometer2", "Dashboard"],
+      ["unidades", "bi-truck-front", "Carritos"],
+      ["modelos", "bi-box-seam", "Modelos"],
+      ["clientes", "bi-people", "Clientes"],
+      ["demos", "bi-collection-play", "Demos"],
+      ["auditoria", "bi-journal-check", "Auditoría"],
+    ];
 
-  // Ventana emergente para editar un carrito, la cuenta de un cliente o los
-  // movimientos de un modelo: así no hay que bajar a buscar lo que se abrió.
-  const dialogo = Dom.crear("dialog", { clase: "ventana-admin", atributos: { "aria-label": "Detalle" } });
-  document.body.append(dialogo);
-  dialogo.addEventListener("close", () => { editando = null; cuentaId = null; modeloId = null; });
-  dialogo.addEventListener("click", (e) => { if (e.target === dialogo) dialogo.close(); });
+    this.#barra = Dom.crear("div", { clase: "admin-tabs", atributos: { role: "tablist", "aria-label": "Secciones de administración" } },
+      this.#pestanas.map(([clave, ico, texto]) => {
+        const b = Dom.crear("button", { clase: "admin-tab", atributos: { type: "button", role: "tab", "data-pestana": clave } }, [Dom.icono(ico), Dom.crear("span", { texto })]);
+        b.addEventListener("click", () => this.#ir(clave));
+        return b;
+      }));
+    this.#cuerpo = Dom.crear("div", { clase: "admin-cuerpo" });
+    this.#cajaEditor = Dom.crear("div", { clase: "admin-editor" });
+    this.#contenedor.replaceChildren(this.#barra, this.#cuerpo);
+
+    // Ventana emergente para editar un carrito, la cuenta de un cliente o los
+    // movimientos de un modelo: así no hay que bajar a buscar lo que se abrió.
+    this.#dialogo = Dom.crear("dialog", { clase: "ventana-admin", atributos: { "aria-label": "Detalle" } });
+    document.body.append(this.#dialogo);
+    this.#dialogo.addEventListener("close", () => { this.#editando = null; this.#cuentaId = null; this.#modeloId = null; });
+    this.#dialogo.addEventListener("click", (e) => { if (e.target === this.#dialogo) this.#dialogo.close(); });
+  }
+
+  /** Abre la vista en la pestaña actual (recarga sus datos). */
+  abrir() {
+    this.#ir(this.#pestana);
+  }
+
+  recargarUnidades() {
+    return this.#cargar("unidades");
+  }
+
+  nombreLegible(nombre) {
+    return Dom.nombreLegible(nombre);
+  }
 
   // =================================================================
-  async function cargar(...cuales) {
+  async #cargar(...cuales) {
     const tareas = {
-      metricas: () => servicios.metricas(),
-      unidades: () => servicios.unidades(),
-      modelos: () => servicios.modelos(),
-      usuarios: () => servicios.usuarios(),
-      auditoria: () => servicios.auditoria(60),
-      sesiones: () => servicios.sesiones(),
-      cuenta: () => servicios.cuentaCliente(cuentaId),
-      comandosModelo: () => servicios.comandosModelo(modeloId),
+      metricas: () => this.#servicios.metricas(),
+      unidades: () => this.#servicios.unidades(),
+      modelos: () => this.#servicios.modelos(),
+      usuarios: () => this.#servicios.usuarios(),
+      auditoria: () => this.#servicios.auditoria(60),
+      sesiones: () => this.#servicios.sesiones(),
+      cuenta: () => this.#servicios.cuentaCliente(this.#cuentaId),
+      comandosModelo: () => this.#servicios.comandosModelo(this.#modeloId),
     };
     await Promise.all(cuales.map(async (clave) => {
       try {
-        datos[clave] = await tareas[clave]();
-        delete errores[clave];
+        this.#datos[clave] = await tareas[clave]();
+        delete this.#errores[clave];
       } catch (error) {
-        errores[clave] = Errores.mensaje(error);
+        this.#errores[clave] = Errores.mensaje(error);
       }
     }));
-    pintar();
+    this.#pintar();
   }
 
-  function ir(clave) {
-    pestana = clave;
-    for (const b of barra.querySelectorAll(".admin-tab")) {
+  #ir(clave) {
+    this.#pestana = clave;
+    for (const b of this.#barra.querySelectorAll(".admin-tab")) {
       b.setAttribute("aria-selected", String(b.dataset.pestana === clave));
     }
-    pintar();
+    this.#pintar();
     const necesita = {
       dashboard: ["metricas", "unidades", "auditoria"],
       unidades: ["unidades", "modelos", "usuarios"],
@@ -95,41 +137,48 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       demos: ["unidades"],
       auditoria: ["auditoria"],
     }[clave];
-    cargar(...necesita);
+    this.#cargar(...necesita);
   }
 
-  function pintar() {
-    const vistas = { dashboard, unidades, modelos, clientes, demos, auditoria };
-    cuerpo.replaceChildren(vistas[pestana]());
-    pintarVentana();
+  #pintar() {
+    const vistas = {
+      dashboard: () => this.#dashboard(),
+      unidades: () => this.#unidades(),
+      modelos: () => this.#modelos(),
+      clientes: () => this.#clientes(),
+      demos: () => this.#demos(),
+      auditoria: () => this.#auditoria(),
+    };
+    this.#cuerpo.replaceChildren(vistas[this.#pestana]());
+    this.#pintarVentana();
   }
 
-  function pintarVentana() {
+  #pintarVentana() {
     let contenido = null;
-    if (pestana === "unidades" && editando != null) {
-      const u = datos.unidades.find((x) => x.id_vehiculo === editando);
-      if (u) contenido = formularioEditarUnidad(u);
-    } else if (pestana === "modelos" && modeloId != null) {
-      contenido = panelModelo();
-    } else if (pestana === "clientes" && cuentaId != null) {
-      contenido = panelCuenta();
+    if (this.#pestana === "unidades" && this.#editando != null) {
+      const u = this.#datos.unidades.find((x) => x.id_vehiculo === this.#editando);
+      if (u) contenido = this.#formularioEditarUnidad(u);
+    } else if (this.#pestana === "modelos" && this.#modeloId != null) {
+      contenido = this.#panelModelo();
+    } else if (this.#pestana === "clientes" && this.#cuentaId != null) {
+      contenido = this.#panelCuenta();
     }
     if (!contenido) {
-      if (dialogo.open) dialogo.close();
-      dialogo.replaceChildren();
+      if (this.#dialogo.open) this.#dialogo.close();
+      this.#dialogo.replaceChildren();
       return;
     }
-    const scroll = dialogo.scrollTop;
-    dialogo.replaceChildren(contenido);
-    if (!dialogo.open) dialogo.showModal();
-    else dialogo.scrollTop = scroll;
+    const scroll = this.#dialogo.scrollTop;
+    this.#dialogo.replaceChildren(contenido);
+    if (!this.#dialogo.open) this.#dialogo.showModal();
+    else this.#dialogo.scrollTop = scroll;
   }
 
   // =================================================================
   // Dashboard
   // =================================================================
-  function dashboard() {
-    const m = datos.metricas;
+  #dashboard() {
+    const m = this.#datos.metricas;
     const tile = (ico, valor, texto, tono = "") => Dom.crear("div", { clase: `tile ${tono}` }, [
       Dom.icono(ico), Dom.crear("strong", { texto: m ? String(valor ?? 0) : "—" }), Dom.crear("span", { texto }),
     ]);
@@ -145,14 +194,14 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       tile("bi-broadcast", m?.conectadas, "Reportadas conectadas*"),
       tile("bi-clock-history", m?.movimientos_totales, "Movimientos en historial"),
     ]);
-    const resumen = tablaUnidades(datos.unidades.slice(0, 6), { compacta: true });
-    const ultimas = tablaAuditoria(datos.auditoria.slice(0, 8));
+    const resumen = this.#tablaUnidades(this.#datos.unidades.slice(0, 6), { compacta: true });
+    const ultimas = this.#tablaAuditoria(this.#datos.auditoria.slice(0, 8));
     return Dom.crear("div", { clase: "admin-seccion" }, [
-      errores.metricas ? alerta(`Métricas: ${errores.metricas}`) : tiles,
+      this.#errores.metricas ? this.#alerta(`Métricas: ${this.#errores.metricas}`) : tiles,
       Dom.crear("p", { clase: "nota-suave", texto: "* «Conectadas» es el campo que reporta la base de datos; hasta integrar el ESP32 no confirma presencia física." }),
       Dom.crear("div", { clase: "dos-col" }, [
-        bloque("Carritos recientes", resumen, () => ir("unidades")),
-        bloque("Últimas acciones", ultimas, () => ir("auditoria")),
+        this.#bloque("Carritos recientes", resumen, () => this.#ir("unidades")),
+        this.#bloque("Últimas acciones", ultimas, () => this.#ir("auditoria")),
       ]),
     ]);
   }
@@ -160,67 +209,67 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
   // =================================================================
   // Carritos (unidades físicas)
   // =================================================================
-  function unidades() {
-    const nombre = entrada("Nombre del carrito", { required: true, maxlength: 80, placeholder: "Retroexcavadora 002" });
-    const modelo = selector("Modelo", [["", "Sin modelo"], ...datos.modelos.filter((x) => x.activo).map((x) => [x.id_modelo, x.nombre])]);
-    const serie = entrada("Número de serie (único)", { maxlength: 40, placeholder: "UNI-0002" });
-    const estado = selector("Estado comercial", ESTADOS.filter((e) => e !== "VENDIDO").map((e) => [e, ESTADO_TEXTO[e]]));
-    const micro = entrada("Microcontrolador", { maxlength: 50, placeholder: "ESP32" });
-    const copiar = selector("Copiar comandos de", [["", "No copiar"], ...datos.unidades.filter((u) => u.comandos > 0).map((u) => [u.id_vehiculo, `${u.nombre} (${u.comandos} comandos)`])]);
+  #unidades() {
+    const nombre = this.#entrada("Nombre del carrito", { required: true, maxlength: 80, placeholder: "Retroexcavadora 002" });
+    const modelo = this.#selector("Modelo", [["", "Sin modelo"], ...this.#datos.modelos.filter((x) => x.activo).map((x) => [x.id_modelo, x.nombre])]);
+    const serie = this.#entrada("Número de serie (único)", { maxlength: 40, placeholder: "UNI-0002" });
+    const estado = this.#selector("Estado comercial", ESTADOS.filter((e) => e !== "VENDIDO").map((e) => [e, ESTADO_TEXTO[e]]));
+    const micro = this.#entrada("Microcontrolador", { maxlength: 50, placeholder: "ESP32" });
+    const copiar = this.#selector("Copiar comandos de", [["", "No copiar"], ...this.#datos.unidades.filter((u) => u.comandos > 0).map((u) => [u.id_vehiculo, `${u.nombre} (${u.comandos} comandos)`])]);
 
-    const form = formulario("Registrar carrito", [nombre, modelo, serie, estado, micro, copiar], "Registrar carrito", async () => {
+    const form = this.#formulario("Registrar carrito", [nombre, modelo, serie, estado, micro, copiar], "Registrar carrito", async () => {
       const valores = {
-        nombre: valor(nombre), id_modelo: numeroONulo(valor(modelo)), numero_serie: valor(serie) || null,
-        estado_comercial: valor(estado), microcontrolador: valor(micro) || null,
+        nombre: this.#valor(nombre), id_modelo: this.#numeroONulo(this.#valor(modelo)), numero_serie: this.#valor(serie) || null,
+        estado_comercial: this.#valor(estado), microcontrolador: this.#valor(micro) || null,
       };
-      const { id_vehiculo } = await servicios.crearUnidad(valores);
-      const origen = numeroONulo(valor(copiar));
+      const { id_vehiculo } = await this.#servicios.crearUnidad(valores);
+      const origen = this.#numeroONulo(this.#valor(copiar));
       if (origen) {
-        const lista = await servicios.comandos(origen);
+        const lista = await this.#servicios.comandos(origen);
         for (const c of lista) {
-          await servicios.crearComando(id_vehiculo, { nombre: c.nombre, codigo: c.codigo, descripcion: c.descripcion || null });
+          await this.#servicios.crearComando(id_vehiculo, { nombre: c.nombre, codigo: c.codigo, descripcion: c.descripcion || null });
         }
       }
-      avisar(`Carrito registrado con ID ${id_vehiculo}${origen ? " y comandos copiados" : ""}.`, "ok");
-      alCambiarInventario?.();
-      await cargar("unidades");
+      this.#avisar(`Carrito registrado con ID ${id_vehiculo}${origen ? " y comandos copiados" : ""}.`, "ok");
+      this.#alCambiarInventario?.();
+      await this.#cargar("unidades");
     });
 
     return Dom.crear("div", { clase: "admin-seccion" }, [
       form,
-      errores.unidades ? alerta(errores.unidades) : bloque(`Carritos (${datos.unidades.length})`, tablaUnidades(datos.unidades)),
+      this.#errores.unidades ? this.#alerta(this.#errores.unidades) : this.#bloque(`Carritos (${this.#datos.unidades.length})`, this.#tablaUnidades(this.#datos.unidades)),
     ]);
   }
 
-  function formularioEditarUnidad(u) {
-    const nombre = entrada("Nombre del carrito", { required: true, maxlength: 80 });
+  #formularioEditarUnidad(u) {
+    const nombre = this.#entrada("Nombre del carrito", { required: true, maxlength: 80 });
     nombre.querySelector("input").value = u.nombre;
-    const modelo = selector("Modelo", [["", "Sin modelo"], ...datos.modelos.map((x) => [x.id_modelo, x.nombre])]);
+    const modelo = this.#selector("Modelo", [["", "Sin modelo"], ...this.#datos.modelos.map((x) => [x.id_modelo, x.nombre])]);
     modelo.querySelector("select").value = u.id_modelo ? String(u.id_modelo) : "";
-    const serie = entrada("Número de serie", { maxlength: 40 });
+    const serie = this.#entrada("Número de serie", { maxlength: 40 });
     serie.querySelector("input").value = u.numero_serie || "";
-    const micro = entrada("Microcontrolador", { maxlength: 50 });
+    const micro = this.#entrada("Microcontrolador", { maxlength: 50 });
     micro.querySelector("input").value = u.microcontrolador || "";
 
     const cerrar = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-x-lg"), Dom.crear("span", { texto: "Cerrar edición" })]);
-    cerrar.addEventListener("click", () => { editando = null; pintar(); });
+    cerrar.addEventListener("click", () => { this.#editando = null; this.#pintar(); });
 
-    const form = formulario(`Editar carrito ${u.id_vehiculo}`, [nombre, modelo, serie, micro], "Guardar cambios", async () => {
-      await servicios.editarUnidad(u.id_vehiculo, {
-        nombre: valor(nombre), id_modelo: numeroONulo(valor(modelo)),
-        numero_serie: valor(serie) || null, microcontrolador: valor(micro) || null,
+    const form = this.#formulario(`Editar carrito ${u.id_vehiculo}`, [nombre, modelo, serie, micro], "Guardar cambios", async () => {
+      await this.#servicios.editarUnidad(u.id_vehiculo, {
+        nombre: this.#valor(nombre), id_modelo: this.#numeroONulo(this.#valor(modelo)),
+        numero_serie: this.#valor(serie) || null, microcontrolador: this.#valor(micro) || null,
       });
-      avisar(`Carrito ${u.id_vehiculo} actualizado.`, "ok");
-      editando = null;
-      await cargar("unidades");
+      this.#avisar(`Carrito ${u.id_vehiculo} actualizado.`, "ok");
+      this.#editando = null;
+      await this.#cargar("unidades");
     });
     form.open = true;
     return Dom.crear("div", { clase: "admin-seccion" }, [cerrar, form]);
   }
 
-  function tablaUnidades(lista, { compacta = false } = {}) {
-    if (lista.length === 0) return vacio("No hay carritos registrados.");
-    const clientes = datos.usuarios.filter((u) => u.rol === "USUARIO" && u.activo);
+  #tablaUnidades(lista, { compacta = false } = {}) {
+    if (lista.length === 0) return this.#vacio("No hay carritos registrados.");
+    const clientes = this.#datos.usuarios.filter((u) => u.rol === "USUARIO" && u.activo);
     const filas = lista.map((u) => {
       const celdas = [
         Dom.crear("td", { clase: "mon-num", texto: String(u.id_vehiculo) }),
@@ -237,18 +286,18 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
         // Activo = no es baja lógica. «Eliminar» en la práctica es desactivar.
         const activo = Dom.crear("input", { clase: "form-check-input", atributos: { type: "checkbox", "aria-label": `Carrito ${u.nombre} activo` } });
         activo.checked = Boolean(u.activo);
-        activo.addEventListener("change", () => accion(async () => {
-          await servicios.editarUnidad(u.id_vehiculo, { activo: activo.checked });
-          avisar(`Carrito ${u.id_vehiculo} ${activo.checked ? "activado" : "dado de baja (conserva su historial)"}.`, "ok");
+        activo.addEventListener("change", () => this.#accion(async () => {
+          await this.#servicios.editarUnidad(u.id_vehiculo, { activo: activo.checked });
+          this.#avisar(`Carrito ${u.id_vehiculo} ${activo.checked ? "activado" : "dado de baja (conserva su historial)"}.`, "ok");
         }, ["unidades"], () => { activo.checked = Boolean(u.activo); }));
 
         // Cambiar estado comercial
         const est = Dom.crear("select", { clase: "form-select form-select-sm", atributos: { "aria-label": `Estado comercial de ${u.nombre}` } },
           ESTADOS.map((e) => Dom.crear("option", { texto: ESTADO_TEXTO[e], atributos: { value: e } })));
         est.value = u.estado_comercial;
-        est.addEventListener("change", () => accion(async () => {
-          await servicios.cambiarComercial(u.id_vehiculo, { estado_comercial: est.value });
-          avisar(`Carrito ${u.id_vehiculo}: ${ESTADO_TEXTO[est.value]}.`, "ok");
+        est.addEventListener("change", () => this.#accion(async () => {
+          await this.#servicios.cambiarComercial(u.id_vehiculo, { estado_comercial: est.value });
+          this.#avisar(`Carrito ${u.id_vehiculo}: ${ESTADO_TEXTO[est.value]}.`, "ok");
         }, ["unidades"]));
 
         // Asignar a comprador
@@ -257,21 +306,21 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
           ...clientes.map((c) => Dom.crear("option", { texto: `${c.nombre} (${c.correo})`, atributos: { value: String(c.id_usuario) } })),
         ]);
         asig.value = u.id_propietario ? String(u.id_propietario) : "";
-        asig.addEventListener("change", () => accion(async () => {
-          const id = numeroONulo(asig.value);
-          await servicios.asignarUnidad(u.id_vehiculo, id);
-          avisar(id ? `Carrito ${u.id_vehiculo} asignado. El dueño anterior perdió el acceso.` : `Carrito ${u.id_vehiculo} liberado.`, "ok");
-          alCambiarInventario?.();
+        asig.addEventListener("change", () => this.#accion(async () => {
+          const id = this.#numeroONulo(asig.value);
+          await this.#servicios.asignarUnidad(u.id_vehiculo, id);
+          this.#avisar(id ? `Carrito ${u.id_vehiculo} asignado. El dueño anterior perdió el acceso.` : `Carrito ${u.id_vehiculo} liberado.`, "ok");
+          this.#alCambiarInventario?.();
         }, ["unidades"], () => { asig.value = u.id_propietario ? String(u.id_propietario) : ""; }));
 
         const editar = Dom.crear("button", { clase: "btn-icono", atributos: { type: "button", title: "Editar datos", "aria-label": `Editar ${u.nombre}` } }, [Dom.icono("bi-pencil")]);
-        editar.addEventListener("click", () => { editando = u.id_vehiculo; pintar(); });
+        editar.addEventListener("click", () => { this.#editando = u.id_vehiculo; this.#pintar(); });
 
         const operable = !u.id_propietario || u.soporte_segundos > 0;
         const usar = Dom.crear("button", { clase: "btn-icono", atributos: { type: "button", title: operable ? "Usar en CONTROL" : "Vendido sin soporte: solo monitoreo", "aria-label": `Usar ${u.nombre}` } }, [Dom.icono(operable ? "bi-joystick" : "bi-eye")]);
         usar.addEventListener("click", () => {
           contexto.fijar(u.id_vehiculo);
-          irAControl?.(operable ? "control" : "monitoreo");
+          this.#irAControl?.(operable ? "control" : "monitoreo");
         });
         celdas.push(Dom.crear("td", {}, [Dom.crear("label", { clase: "form-check form-switch m-0" }, [activo])]),
           Dom.crear("td", {}, [est]), Dom.crear("td", {}, [asig]), Dom.crear("td", { texto: String(u.comandos) }),
@@ -283,35 +332,35 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     });
     const cabeza = ["ID", "Carrito", "Serie", "Estado", "Propietario"];
     if (!compacta) cabeza.push("Activo", "Cambiar estado", "Asignar a", "Comandos", "Editar", "Usar");
-    return tabla(cabeza, filas, "Inventario de carritos");
+    return this.#tabla(cabeza, filas, "Inventario de carritos");
   }
 
   // =================================================================
   // Modelos comerciales: alta, publicación y, por modelo, movimientos y demo
   // =================================================================
-  function modelos() {
-    const nombre = entrada("Nombre del modelo", { required: true, maxlength: 80, placeholder: "Vehículo Batman IoT" });
-    const desc = entrada("Descripción", { maxlength: 500 });
-    const micro = entrada("Microcontrolador", { maxlength: 50, placeholder: "ESP8266" });
-    const precio = entrada("Precio (MXN)", { type: "number", min: 0, step: "0.01" });
-    const form = formulario("Registrar modelo comercial", [nombre, desc, micro, precio], "Registrar modelo", async () => {
-      await servicios.crearModelo({
-        nombre: valor(nombre), descripcion: valor(desc) || null, microcontrolador: valor(micro) || null,
-        precio: valor(precio) === "" ? null : Number(valor(precio)),
+  #modelos() {
+    const nombre = this.#entrada("Nombre del modelo", { required: true, maxlength: 80, placeholder: "Vehículo Batman IoT" });
+    const desc = this.#entrada("Descripción", { maxlength: 500 });
+    const micro = this.#entrada("Microcontrolador", { maxlength: 50, placeholder: "ESP8266" });
+    const precio = this.#entrada("Precio (MXN)", { type: "number", min: 0, step: "0.01" });
+    const form = this.#formulario("Registrar modelo comercial", [nombre, desc, micro, precio], "Registrar modelo", async () => {
+      await this.#servicios.crearModelo({
+        nombre: this.#valor(nombre), descripcion: this.#valor(desc) || null, microcontrolador: this.#valor(micro) || null,
+        precio: this.#valor(precio) === "" ? null : Number(this.#valor(precio)),
       });
-      avisar(`Modelo «${valor(nombre)}» registrado.`, "ok");
-      await cargar("modelos");
+      this.#avisar(`Modelo «${this.#valor(nombre)}» registrado.`, "ok");
+      await this.#cargar("modelos");
     });
 
-    const filas = datos.modelos.map((m) => {
+    const filas = this.#datos.modelos.map((m) => {
       const activo = Dom.crear("input", { clase: "form-check-input", atributos: { type: "checkbox", "aria-label": `Modelo ${m.nombre} activo` } });
       activo.checked = Boolean(m.activo);
-      activo.addEventListener("change", () => accion(async () => {
-        await servicios.actualizarModelo(m.id_modelo, { activo: activo.checked });
-        avisar(`Modelo «${m.nombre}» ${activo.checked ? "publicado en el catálogo" : "retirado del catálogo"}.`, "ok");
+      activo.addEventListener("change", () => this.#accion(async () => {
+        await this.#servicios.actualizarModelo(m.id_modelo, { activo: activo.checked });
+        this.#avisar(`Modelo «${m.nombre}» ${activo.checked ? "publicado en el catálogo" : "retirado del catálogo"}.`, "ok");
       }, ["modelos"]));
       const gestionar = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-sliders"), Dom.crear("span", { texto: "Movimientos y demo" })]);
-      gestionar.addEventListener("click", () => abrirModelo(m.id_modelo));
+      gestionar.addEventListener("click", () => this.#abrirModelo(m.id_modelo));
       return Dom.crear("tr", {}, [
         Dom.crear("td", { clase: "mon-num", texto: String(m.id_modelo) }),
         Dom.crear("td", {}, [Dom.crear("strong", { texto: m.nombre }), Dom.crear("small", { clase: "d-block nota-suave", texto: m.descripcion || "" })]),
@@ -325,31 +374,31 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     });
     return Dom.crear("div", { clase: "admin-seccion" }, [
       form,
-      errores.modelos ? alerta(errores.modelos) : bloque(`Modelos (${datos.modelos.length})`,
-        filas.length ? tabla(["ID", "Modelo", "Micro", "Precio", "Carritos", "Exhibición", "En catálogo", "Gestionar"], filas, "Modelos comerciales") : vacio("Sin modelos.")),
+      this.#errores.modelos ? this.#alerta(this.#errores.modelos) : this.#bloque(`Modelos (${this.#datos.modelos.length})`,
+        filas.length ? this.#tabla(["ID", "Modelo", "Micro", "Precio", "Carritos", "Exhibición", "En catálogo", "Gestionar"], filas, "Modelos comerciales") : this.#vacio("Sin modelos.")),
     ]);
   }
 
-  async function abrirModelo(id) {
-    modeloId = id;
-    datos.comandosModelo = null;
-    borradorDemo = [];
-    nombreDemoB = "";
-    descDemoB = "";
-    pintar();
-    await cargar("comandosModelo");
+  async #abrirModelo(id) {
+    this.#modeloId = id;
+    this.#datos.comandosModelo = null;
+    this.#borradorDemo = [];
+    this.#nombreDemoB = "";
+    this.#descDemoB = "";
+    this.#pintar();
+    await this.#cargar("comandosModelo");
   }
 
-  function panelModelo() {
-    const m = datos.modelos.find((x) => x.id_modelo === modeloId);
+  #panelModelo() {
+    const m = this.#datos.modelos.find((x) => x.id_modelo === this.#modeloId);
     const cerrar = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-x-lg"), Dom.crear("span", { texto: "Cerrar" })]);
-    cerrar.addEventListener("click", () => { modeloId = null; pintar(); });
-    const cabeza = Dom.crear("div", { clase: "bloque-cabeza" }, [Dom.crear("h3", { texto: `Movimientos y demo de «${m ? m.nombre : modeloId}»` }), cerrar]);
+    cerrar.addEventListener("click", () => { this.#modeloId = null; this.#pintar(); });
+    const cabeza = Dom.crear("div", { clase: "bloque-cabeza" }, [Dom.crear("h3", { texto: `Movimientos y demo de «${m ? m.nombre : this.#modeloId}»` }), cerrar]);
     const aviso = Dom.crear("p", { clase: "nota-suave", texto: "Lo que hagas aquí se aplica a TODOS los carritos de este modelo." });
 
-    if (errores.comandosModelo) return Dom.crear("section", { clase: "bloque" }, [cabeza, alerta(errores.comandosModelo)]);
-    const r = datos.comandosModelo;
-    if (!r) return Dom.crear("section", { clase: "bloque" }, [cabeza, aviso, vacio("Cargando movimientos…")]);
+    if (this.#errores.comandosModelo) return Dom.crear("section", { clase: "bloque" }, [cabeza, this.#alerta(this.#errores.comandosModelo)]);
+    const r = this.#datos.comandosModelo;
+    if (!r) return Dom.crear("section", { clase: "bloque" }, [cabeza, aviso, this.#vacio("Cargando movimientos…")]);
 
     // ----- Movimientos: habilitar o deshabilitar en todo el modelo -----
     const filas = r.comandos.map((c) => {
@@ -358,9 +407,9 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       const casilla = Dom.crear("input", { clase: "form-check-input", atributos: { type: "checkbox", "aria-label": `Habilitar ${c.nombre} en todo el modelo` } });
       casilla.checked = total > 0 && en === total;
       casilla.indeterminate = en > 0 && en < total;
-      casilla.addEventListener("change", () => accion(async () => {
-        await servicios.habilitarComandoModelo(modeloId, c.nombre, casilla.checked);
-        avisar(`${Dom.nombreLegible(c.nombre)} ${casilla.checked ? "habilitado" : "deshabilitado"} en ${total} carrito(s).`, "ok");
+      casilla.addEventListener("change", () => this.#accion(async () => {
+        await this.#servicios.habilitarComandoModelo(this.#modeloId, c.nombre, casilla.checked);
+        this.#avisar(`${Dom.nombreLegible(c.nombre)} ${casilla.checked ? "habilitado" : "deshabilitado"} en ${total} carrito(s).`, "ok");
       }, ["comandosModelo"], () => { casilla.checked = total > 0 && en === total; }));
       return Dom.crear("tr", {}, [
         Dom.crear("td", { clase: "mon-num", texto: String(c.codigo) }),
@@ -370,28 +419,28 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       ]);
     });
 
-    const nombreC = entrada("Nombre (letras, números, _)", { required: true, maxlength: 60, pattern: "[A-Za-z0-9_ ]+", placeholder: "CLAXON" });
-    const codigoC = entrada("Código (0-9999)", { type: "number", required: true, min: 0, max: 9999 });
-    const descC = entrada("Descripción", { maxlength: 255 });
-    const formComando = formulario("Agregar movimiento a todo el modelo", [nombreC, codigoC, descC], "Agregar a todos los carritos", async () => {
-      const res = await servicios.agregarComandoModelo(modeloId, {
-        nombre: valor(nombreC), codigo: Number(valor(codigoC)), descripcion: valor(descC) || null,
+    const nombreC = this.#entrada("Nombre (letras, números, _)", { required: true, maxlength: 60, pattern: "[A-Za-z0-9_ ]+", placeholder: "CLAXON" });
+    const codigoC = this.#entrada("Código (0-9999)", { type: "number", required: true, min: 0, max: 9999 });
+    const descC = this.#entrada("Descripción", { maxlength: 255 });
+    const formComando = this.#formulario("Agregar movimiento a todo el modelo", [nombreC, codigoC, descC], "Agregar a todos los carritos", async () => {
+      const res = await this.#servicios.agregarComandoModelo(this.#modeloId, {
+        nombre: this.#valor(nombreC), codigo: Number(this.#valor(codigoC)), descripcion: this.#valor(descC) || null,
       });
       const omitidos = (res.errores || []).length;
-      avisar(`Movimiento agregado a ${res.agregado_en} carrito(s)${omitidos ? `; omitido en ${omitidos} por conflicto` : ""}.`, omitidos ? "aviso" : "ok");
-      await cargar("comandosModelo");
+      this.#avisar(`Movimiento agregado a ${res.agregado_en} carrito(s)${omitidos ? `; omitido en ${omitidos} por conflicto` : ""}.`, omitidos ? "aviso" : "ok");
+      await this.#cargar("comandosModelo");
     });
 
     // ----- Demo de fábrica para el modelo -----
     const nombreD = Dom.crear("input", { clase: "form-control", atributos: { placeholder: "Nombre de la demo de fábrica", maxlength: "80", "aria-label": "Nombre de la demo de fábrica" } });
-    nombreD.value = nombreDemoB;
-    nombreD.addEventListener("input", () => { nombreDemoB = nombreD.value; });
+    nombreD.value = this.#nombreDemoB;
+    nombreD.addEventListener("input", () => { this.#nombreDemoB = nombreD.value; });
     const descD = Dom.crear("input", { clase: "form-control", atributos: { placeholder: "Descripción (opcional)", maxlength: "255", "aria-label": "Descripción de la demo" } });
-    descD.value = descDemoB;
-    descD.addEventListener("input", () => { descDemoB = descD.value; });
+    descD.value = this.#descDemoB;
+    descD.addEventListener("input", () => { this.#descDemoB = descD.value; });
 
     const nombresComando = r.comandos.map((c) => c.nombre);
-    const filasPasos = borradorDemo.map((p, i) => {
+    const filasPasos = this.#borradorDemo.map((p, i) => {
       const cmd = Dom.crear("select", { clase: "form-select", atributos: { "aria-label": `Movimiento del paso ${i + 1}` } },
         nombresComando.map((n) => Dom.crear("option", { texto: Dom.nombreLegible(n), atributos: { value: n } })));
       cmd.value = p.comando;
@@ -403,53 +452,53 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       pausa.value = String(p.pausa_ms);
       pausa.addEventListener("change", () => { p.pausa_ms = Math.min(Math.max(Number(pausa.value) || 0, 0), 60000); });
       const quitar = Dom.crear("button", { clase: "btn-icono peligro", atributos: { type: "button", "aria-label": `Quitar paso ${i + 1}`, title: "Quitar paso" } }, [Dom.icono("bi-x-lg")]);
-      quitar.addEventListener("click", () => { borradorDemo.splice(i, 1); pintar(); });
+      quitar.addEventListener("click", () => { this.#borradorDemo.splice(i, 1); this.#pintar(); });
       return Dom.crear("tr", {}, [
         Dom.crear("td", { clase: "mon-num", texto: String(i + 1) }),
         Dom.crear("td", {}, [cmd]), Dom.crear("td", {}, [dur]), Dom.crear("td", {}, [pausa]), Dom.crear("td", {}, [quitar]),
       ]);
     });
     const agregarPaso = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-plus-lg"), Dom.crear("span", { texto: "Agregar paso" })]);
-    agregarPaso.disabled = nombresComando.length === 0 || borradorDemo.length >= 30;
+    agregarPaso.disabled = nombresComando.length === 0 || this.#borradorDemo.length >= 30;
     agregarPaso.addEventListener("click", () => {
-      borradorDemo.push({ comando: nombresComando.includes("AVANZAR") ? "AVANZAR" : nombresComando[0], duracion_ms: 1000, pausa_ms: 200 });
-      pintar();
+      this.#borradorDemo.push({ comando: nombresComando.includes("AVANZAR") ? "AVANZAR" : nombresComando[0], duracion_ms: 1000, pausa_ms: 200 });
+      this.#pintar();
     });
     const crearDemo = Dom.crear("button", { clase: "btn-prim", atributos: { type: "button" } }, [Dom.icono("bi-cloud-check"), Dom.crear("span", { texto: "Crear demo de fábrica" })]);
     crearDemo.addEventListener("click", () => {
-      if (!nombreDemoB.trim() || borradorDemo.length === 0) {
-        avisar("La demo necesita un nombre y al menos un paso.", "aviso");
+      if (!this.#nombreDemoB.trim() || this.#borradorDemo.length === 0) {
+        this.#avisar("La demo necesita un nombre y al menos un paso.", "aviso");
         return;
       }
-      accion(async () => {
-        const res = await servicios.demoModelo(modeloId, {
-          nombre: nombreDemoB.trim(), descripcion: descDemoB.trim() || null, pasos: borradorDemo,
+      this.#accion(async () => {
+        const res = await this.#servicios.demoModelo(this.#modeloId, {
+          nombre: this.#nombreDemoB.trim(), descripcion: this.#descDemoB.trim() || null, pasos: this.#borradorDemo,
         });
         const omitidos = res.pasos_omitidos?.length ?? 0;
-        avisar(`Demo «${nombreDemoB.trim()}» creada en ${res.creada_en} carrito(s)${omitidos ? `; ${omitidos} paso(s) omitidos por no existir en algún carrito` : ""}.`, "ok");
-        borradorDemo = [];
-        nombreDemoB = "";
-        descDemoB = "";
+        this.#avisar(`Demo «${this.#nombreDemoB.trim()}» creada en ${res.creada_en} carrito(s)${omitidos ? `; ${omitidos} paso(s) omitidos por no existir en algún carrito` : ""}.`, "ok");
+        this.#borradorDemo = [];
+        this.#nombreDemoB = "";
+        this.#descDemoB = "";
       }, ["comandosModelo"]);
     });
 
     return Dom.crear("section", { clase: "bloque" }, [
       cabeza, aviso,
       Dom.crear("h4", { texto: "Movimientos del modelo" }),
-      r.comandos.length ? tabla(["Código", "Movimiento", "Habilitado", "Activo"], filas, "Movimientos del modelo") : vacio("Este modelo todavía no tiene movimientos."),
+      r.comandos.length ? this.#tabla(["Código", "Movimiento", "Habilitado", "Activo"], filas, "Movimientos del modelo") : this.#vacio("Este modelo todavía no tiene movimientos."),
       formComando,
       Dom.crear("h4", { texto: "Demo de fábrica del modelo" }),
       Dom.crear("p", { clase: "nota-suave", texto: "Se crea en cada carrito del modelo con estos mismos pasos. Un paso cuyo movimiento no exista en un carrito se omite y se informa." }),
       Dom.crear("div", { clase: "admin-form" }, [
         Dom.crear("label", { clase: "campo" }, [Dom.crear("span", { texto: "Nombre" }), nombreD]),
         Dom.crear("label", { clase: "campo" }, [Dom.crear("span", { texto: "Descripción" }), descD]),
-        borradorDemo.length
+        this.#borradorDemo.length
           ? Dom.crear("div", { clase: "tabla-caja" }, [Dom.crear("table", { clase: "tabla" }, [
             Dom.crear("caption", { clase: "visually-hidden", texto: "Pasos de la demo" }),
             Dom.crear("thead", {}, [Dom.crear("tr", {}, ["#", "Movimiento", "Duración (ms)", "Pausa (ms)", ""].map((t) => Dom.crear("th", { texto: t, atributos: { scope: "col" } })))]),
             Dom.crear("tbody", {}, filasPasos),
           ])])
-          : vacio("Sin pasos todavía."),
+          : this.#vacio("Sin pasos todavía."),
         Dom.crear("div", { clase: "form-pie" }, [agregarPaso, crearDemo]),
       ]),
     ]);
@@ -458,21 +507,21 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
   // =================================================================
   // Clientes: alta, sesiones activas y cuenta de cada cliente
   // =================================================================
-  function clientes() {
-    const nombre = entrada("Nombre completo", { required: true, maxlength: 80 });
-    const correo = entrada("Correo", { required: true, type: "email", maxlength: 120, autocomplete: "off" });
-    const contrasena = entrada("Contraseña inicial (mín. 8)", { required: true, type: "password", minlength: 8, autocomplete: "new-password" });
-    const rol = selector("Rol", [["USUARIO", "Comprador (Usuario)"], ["ADMIN", "Administrador"]]);
-    const tel = entrada("Teléfono", { maxlength: 30 });
-    const form = formulario("Registrar cliente", [nombre, correo, contrasena, rol, tel], "Registrar cliente", async () => {
-      await servicios.crearUsuario({
-        nombre: valor(nombre), correo: valor(correo), contrasena: valor(contrasena), rol: valor(rol), telefono: valor(tel) || null,
+  #clientes() {
+    const nombre = this.#entrada("Nombre completo", { required: true, maxlength: 80 });
+    const correo = this.#entrada("Correo", { required: true, type: "email", maxlength: 120, autocomplete: "off" });
+    const contrasena = this.#entrada("Contraseña inicial (mín. 8)", { required: true, type: "password", minlength: 8, autocomplete: "new-password" });
+    const rol = this.#selector("Rol", [["USUARIO", "Comprador (Usuario)"], ["ADMIN", "Administrador"]]);
+    const tel = this.#entrada("Teléfono", { maxlength: 30 });
+    const form = this.#formulario("Registrar cliente", [nombre, correo, contrasena, rol, tel], "Registrar cliente", async () => {
+      await this.#servicios.crearUsuario({
+        nombre: this.#valor(nombre), correo: this.#valor(correo), contrasena: this.#valor(contrasena), rol: this.#valor(rol), telefono: this.#valor(tel) || null,
       });
-      avisar(`Cliente ${valor(correo)} registrado.`, "ok");
-      await cargar("usuarios");
+      this.#avisar(`Cliente ${this.#valor(correo)} registrado.`, "ok");
+      await this.#cargar("usuarios");
     });
 
-    const filas = datos.usuarios.map((u) => {
+    const filas = this.#datos.usuarios.map((u) => {
       const activo = Dom.crear("input", { clase: "form-check-input", atributos: { type: "checkbox", "aria-label": `Cuenta de ${u.correo} activa` } });
       activo.checked = Boolean(u.activo);
       // Tu propia cuenta no se puede desactivar (te quedarías fuera); el servidor también lo impide
@@ -480,12 +529,12 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
         activo.disabled = true;
         activo.title = "Es tu cuenta: no puedes desactivarte a ti mismo";
       }
-      activo.addEventListener("change", () => accion(async () => {
-        await servicios.actualizarUsuario(u.id_usuario, { activo: activo.checked });
-        avisar(`Cuenta ${u.correo} ${activo.checked ? "activada" : "desactivada (baja lógica: conserva su historial)"}.`, "ok");
+      activo.addEventListener("change", () => this.#accion(async () => {
+        await this.#servicios.actualizarUsuario(u.id_usuario, { activo: activo.checked });
+        this.#avisar(`Cuenta ${u.correo} ${activo.checked ? "activada" : "desactivada (baja lógica: conserva su historial)"}.`, "ok");
       }, ["usuarios"]));
       const cuenta = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-person-lines-fill"), Dom.crear("span", { texto: "Ver cuenta" })]);
-      cuenta.addEventListener("click", () => abrirCuenta(u.id_usuario));
+      cuenta.addEventListener("click", () => this.#abrirCuenta(u.id_usuario));
       return Dom.crear("tr", {}, [
         Dom.crear("td", { clase: "mon-num", texto: String(u.id_usuario) }),
         Dom.crear("td", {}, [Dom.crear("strong", { texto: u.nombre }), Dom.crear("small", { clase: "d-block nota-suave", texto: u.correo })]),
@@ -498,64 +547,64 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     });
     return Dom.crear("div", { clase: "admin-seccion" }, [
       form,
-      bloque("Sesiones activas", pintarSesiones()),
-      errores.usuarios ? alerta(errores.usuarios) : bloque(`Cuentas (${datos.usuarios.length})`,
-        filas.length ? tabla(["ID", "Cliente", "Rol", "Carritos", "Alta", "Activa", "Cuenta"], filas, "Clientes y administradores") : vacio("Sin cuentas.")),
+      this.#bloque("Sesiones activas", this.#pintarSesiones()),
+      this.#errores.usuarios ? this.#alerta(this.#errores.usuarios) : this.#bloque(`Cuentas (${this.#datos.usuarios.length})`,
+        filas.length ? this.#tabla(["ID", "Cliente", "Rol", "Carritos", "Alta", "Activa", "Cuenta"], filas, "Clientes y administradores") : this.#vacio("Sin cuentas.")),
     ]);
   }
 
-  function pintarSesiones() {
-    if (errores.sesiones) return alerta(errores.sesiones);
-    if (!datos.sesiones) return vacio("Cargando sesiones…");
-    const inicios = datos.sesiones.inicio_de_sesion || [];
-    const pruebas = datos.sesiones.pruebas_de_invitado || [];
+  #pintarSesiones() {
+    if (this.#errores.sesiones) return this.#alerta(this.#errores.sesiones);
+    if (!this.#datos.sesiones) return this.#vacio("Cargando sesiones…");
+    const inicios = this.#datos.sesiones.inicio_de_sesion || [];
+    const pruebas = this.#datos.sesiones.pruebas_de_invitado || [];
     const minutos = (s) => `${Math.ceil((s || 0) / 60)} min`;
     const tInicios = inicios.length
-      ? tabla(["Nombre", "Correo", "Rol", "Expira en"], inicios.map((s) => Dom.crear("tr", {}, [
+      ? this.#tabla(["Nombre", "Correo", "Rol", "Expira en"], inicios.map((s) => Dom.crear("tr", {}, [
         Dom.crear("td", { texto: s.nombre }), Dom.crear("td", { texto: s.correo }),
         Dom.crear("td", { texto: s.rol === "ADMIN" ? "Administrador" : "Comprador" }), Dom.crear("td", { texto: minutos(s.segundos_restantes) }),
       ])), "Sesiones abiertas")
-      : vacio("Nadie tiene sesión abierta.");
+      : this.#vacio("Nadie tiene sesión abierta.");
     const tPruebas = pruebas.length
-      ? tabla(["Visitante", "Carrito", "Termina en"], pruebas.map((p) => Dom.crear("tr", {}, [
+      ? this.#tabla(["Visitante", "Carrito", "Termina en"], pruebas.map((p) => Dom.crear("tr", {}, [
         Dom.crear("td", { texto: p.nombre_invitado || p.nombre || "Invitado" }),
         Dom.crear("td", { texto: p.vehiculo || `ID ${p.id_vehiculo}` }), Dom.crear("td", { texto: minutos(p.segundos_restantes) }),
       ])), "Pruebas de invitado en curso")
-      : vacio("Sin pruebas de invitado en curso.");
+      : this.#vacio("Sin pruebas de invitado en curso.");
     return Dom.crear("div", {}, [tInicios, Dom.crear("h4", { texto: "Pruebas de invitado" }), tPruebas]);
   }
 
-  async function abrirCuenta(id) {
-    cuentaId = id;
-    datos.cuenta = null;
-    pintar();
-    await cargar("cuenta");
+  async #abrirCuenta(id) {
+    this.#cuentaId = id;
+    this.#datos.cuenta = null;
+    this.#pintar();
+    await this.#cargar("cuenta");
   }
 
-  function panelCuenta() {
-    const c = datos.cuenta;
+  #panelCuenta() {
+    const c = this.#datos.cuenta;
     const cerrar = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-x-lg"), Dom.crear("span", { texto: "Cerrar cuenta" })]);
-    cerrar.addEventListener("click", () => { cuentaId = null; pintar(); });
+    cerrar.addEventListener("click", () => { this.#cuentaId = null; this.#pintar(); });
     const cabeza = Dom.crear("div", { clase: "bloque-cabeza" }, [Dom.crear("h3", { texto: c ? `Cuenta de ${c.usuario.nombre}` : "Cuenta de cliente" }), cerrar]);
-    if (errores.cuenta) return Dom.crear("section", { clase: "bloque" }, [cabeza, alerta(errores.cuenta)]);
-    if (!c) return Dom.crear("section", { clase: "bloque" }, [cabeza, vacio("Cargando cuenta…")]);
+    if (this.#errores.cuenta) return Dom.crear("section", { clase: "bloque" }, [cabeza, this.#alerta(this.#errores.cuenta)]);
+    if (!c) return Dom.crear("section", { clase: "bloque" }, [cabeza, this.#vacio("Cargando cuenta…")]);
 
     const carritos = c.carritos.length
-      ? tabla(["ID", "Carrito", "Serie", "Estado", "Activo", "Demos"], c.carritos.map((u) => {
+      ? this.#tabla(["ID", "Carrito", "Serie", "Estado", "Activo", "Demos"], c.carritos.map((u) => {
         const demos = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-collection-play"), Dom.crear("span", { texto: "Ver y editar demos" })]);
-        demos.addEventListener("click", () => { cuentaId = null; contexto.fijar(u.id_vehiculo); ir("demos"); });
+        demos.addEventListener("click", () => { this.#cuentaId = null; contexto.fijar(u.id_vehiculo); this.#ir("demos"); });
         return Dom.crear("tr", {}, [
           Dom.crear("td", { clase: "mon-num", texto: String(u.id_vehiculo) }), Dom.crear("td", { texto: u.nombre }),
           Dom.crear("td", { texto: u.numero_serie || "—" }), Dom.crear("td", { texto: ESTADO_TEXTO[u.estado_comercial] || u.estado_comercial }),
           Dom.crear("td", { texto: u.activo ? "Sí" : "No (dado de baja)" }), Dom.crear("td", {}, [demos]),
         ]);
       }), "Carritos del cliente")
-      : vacio("Este cliente no tiene carritos.");
+      : this.#vacio("Este cliente no tiene carritos.");
     const sesionesC = c.sesiones_activas.length
-      ? tabla(["Correo", "Expira en"], c.sesiones_activas.map((s) => Dom.crear("tr", {}, [
+      ? this.#tabla(["Correo", "Expira en"], c.sesiones_activas.map((s) => Dom.crear("tr", {}, [
         Dom.crear("td", { texto: s.correo }), Dom.crear("td", { texto: `${Math.ceil((s.segundos_restantes || 0) / 60)} min` }),
       ])), "Sesiones activas del cliente")
-      : vacio("El cliente no tiene sesión abierta.");
+      : this.#vacio("El cliente no tiene sesión abierta.");
 
     return Dom.crear("section", { clase: "bloque" }, [
       cabeza,
@@ -563,7 +612,7 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
       Dom.crear("h4", { texto: "Carritos" }), carritos,
       Dom.crear("h4", { texto: "Sesiones activas" }), sesionesC,
       Dom.crear("h4", { texto: "Bitácora del cliente" }),
-      c.bitacora.length ? tablaAuditoria(c.bitacora) : vacio("Sin movimientos en la bitácora."),
+      c.bitacora.length ? this.#tablaAuditoria(c.bitacora) : this.#vacio("Sin movimientos en la bitácora."),
       Dom.crear("p", { clase: "nota-suave", texto: "Como administrador puedes crear, editar y borrar las demos de sus carritos. Los movimientos individuales de un carrito vendido son solo de lectura: para moverlo hace falta su soporte autorizado." }),
     ]);
   }
@@ -572,8 +621,8 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
   // Demos: cualquier carrito activo (las demos de fábrica se ven en todos;
   // las privadas, solo las del dueño actual)
   // =================================================================
-  function demos() {
-    const activas = datos.unidades.filter((u) => u.activo);
+  #demos() {
+    const activas = this.#datos.unidades.filter((u) => u.activo);
     const etiqueta = (u) => `${u.nombre} (ID ${u.id_vehiculo}) · ${u.id_propietario ? `cliente: ${u.propietario || "—"}` : "de fábrica (sin dueño)"}`;
     const sel = Dom.crear("select", { clase: "form-select", atributos: { "aria-label": "Carrito para gestionar demos" } },
       activas.map((u) => Dom.crear("option", { texto: etiqueta(u), atributos: { value: String(u.id_vehiculo) } })));
@@ -582,26 +631,26 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     if (activas.length && !activas.some((u) => u.id_vehiculo === contexto.actual())) {
       queueMicrotask(() => contexto.fijar(activas[0].id_vehiculo));
     }
-    editorEnPestana?.(cajaEditor);
+    this.#editorEnPestana?.(this.#cajaEditor);
     return Dom.crear("div", { clase: "admin-seccion" }, [
       Dom.crear("label", { clase: "campo" }, [Dom.crear("span", { texto: "Carrito" }), sel]),
       Dom.crear("p", { clase: "nota-suave", texto: "Como administrador creas, editas y borras demos en cualquier carrito, también en los vendidos: las de fábrica las ven todos, las privadas son del cliente. No mueves un carrito vendido sin su soporte autorizado." }),
-      cajaEditor,
+      this.#cajaEditor,
     ]);
   }
 
   // =================================================================
   // Auditoría
   // =================================================================
-  function auditoria() {
+  #auditoria() {
     return Dom.crear("div", { clase: "admin-seccion" }, [
-      errores.auditoria ? alerta(errores.auditoria) : bloque("Bitácora de acciones sensibles", tablaAuditoria(datos.auditoria)),
+      this.#errores.auditoria ? this.#alerta(this.#errores.auditoria) : this.#bloque("Bitácora de acciones sensibles", this.#tablaAuditoria(this.#datos.auditoria)),
       Dom.crear("p", { clase: "nota-suave", texto: "Registra quién hizo qué, sobre qué recurso y con qué resultado. Nunca guarda contraseñas ni tokens." }),
     ]);
   }
 
-  function tablaAuditoria(lista) {
-    if (lista.length === 0) return vacio("Sin registros.");
+  #tablaAuditoria(lista) {
+    if (lista.length === 0) return this.#vacio("Sin registros.");
     const filas = lista.map((a) => {
       const f = Fechas.aFecha(a.fecha_hora);
       return Dom.crear("tr", {}, [
@@ -613,44 +662,44 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
         Dom.crear("td", { clase: "nota-suave", texto: a.detalle || "" }),
       ]);
     });
-    return tabla(["Fecha y hora", "Actor", "Acción", "Recurso", "Resultado", "Detalle"], filas, "Auditoría");
+    return this.#tabla(["Fecha y hora", "Actor", "Acción", "Recurso", "Resultado", "Detalle"], filas, "Auditoría");
   }
 
   // =================================================================
   // Utilidades de interfaz
   // =================================================================
-  async function accion(fn, recargar = [], alFallar) {
+  async #accion(fn, recargar = [], alFallar) {
     try {
       await fn();
     } catch (error) {
-      avisar(Errores.mensaje(error), "error");
+      this.#avisar(Errores.mensaje(error), "error");
       alFallar?.();
     }
-    if (recargar.length) await cargar(...recargar);
+    if (recargar.length) await this.#cargar(...recargar);
   }
 
-  function entrada(etiqueta, atributos = {}) {
+  #entrada(etiqueta, atributos = {}) {
     const attrs = { type: "text", ...Object.fromEntries(Object.entries(atributos).map(([k, v]) => [k, String(v)])) };
     if (atributos.required) attrs.required = "";
     const input = Dom.crear("input", { clase: "form-control", atributos: attrs });
     return Dom.crear("label", { clase: "campo" }, [Dom.crear("span", { texto: etiqueta }), input]);
   }
 
-  function selector(etiqueta, opciones) {
+  #selector(etiqueta, opciones) {
     const sel = Dom.crear("select", { clase: "form-select" }, opciones.map(([v, t]) => Dom.crear("option", { texto: t, atributos: { value: String(v) } })));
     return Dom.crear("label", { clase: "campo" }, [Dom.crear("span", { texto: etiqueta }), sel]);
   }
 
-  function valor(campo) {
+  #valor(campo) {
     return campo.querySelector("input,select").value.trim();
   }
 
-  function numeroONulo(v) {
+  #numeroONulo(v) {
     const n = Number.parseInt(v, 10);
     return Number.isInteger(n) ? n : null;
   }
 
-  function formulario(titulo, campos, textoBoton, alEnviar) {
+  #formulario(titulo, campos, textoBoton, alEnviar) {
     const boton = Dom.crear("button", { clase: "btn-prim", atributos: { type: "submit" } }, [Dom.icono("bi-plus-lg"), Dom.crear("span", { texto: textoBoton })]);
     const nota = Dom.crear("p", { clase: "form-nota", atributos: { role: "status" } });
     const form = Dom.crear("form", { clase: "admin-form" }, [
@@ -679,7 +728,7 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     return detalles;
   }
 
-  function tabla(cabeza, filas, titulo) {
+  #tabla(cabeza, filas, titulo) {
     return Dom.crear("div", { clase: "tabla-caja" }, [
       Dom.crear("table", { clase: "tabla" }, [
         Dom.crear("caption", { clase: "visually-hidden", texto: titulo }),
@@ -689,7 +738,7 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     ]);
   }
 
-  function bloque(titulo, contenido, alVerTodo) {
+  #bloque(titulo, contenido, alVerTodo) {
     const cabeza = [Dom.crear("h3", { texto: titulo })];
     if (alVerTodo) {
       const b = Dom.crear("button", { clase: "btn-texto-sm", atributos: { type: "button" } }, [Dom.crear("span", { texto: "Ver todo" }), Dom.icono("bi-chevron-right")]);
@@ -699,12 +748,11 @@ export function crearVistaAdmin({ contenedor, servicios, avisar, editorEnPestana
     return Dom.crear("section", { clase: "bloque" }, [Dom.crear("div", { clase: "bloque-cabeza" }, cabeza), contenido]);
   }
 
-  const vacio = (texto) => Dom.crear("p", { clase: "vacio", texto });
-  const alerta = (texto) => Dom.crear("p", { clase: "alerta", atributos: { role: "alert" } }, [Dom.icono("bi-exclamation-triangle"), Dom.crear("span", { texto: `Sin datos: ${texto}` })]);
+  #vacio(texto) {
+    return Dom.crear("p", { clase: "vacio", texto });
+  }
 
-  return {
-    abrir: () => ir(pestana),
-    recargarUnidades: () => cargar("unidades"),
-    nombreLegible: Dom.nombreLegible,
-  };
+  #alerta(texto) {
+    return Dom.crear("p", { clase: "alerta", atributos: { role: "alert" } }, [Dom.icono("bi-exclamation-triangle"), Dom.crear("span", { texto: `Sin datos: ${texto}` })]);
+  }
 }

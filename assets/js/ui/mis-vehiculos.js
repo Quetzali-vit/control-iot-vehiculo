@@ -7,68 +7,89 @@ import { contexto } from "../estado/contexto.js";
 import { Dom } from "../utils/dom.js";
 import { Errores } from "../utils/errores.js";
 
-export function crearMisVehiculos({ contenedor, servicios, avisar, irA, cajaEditor }) {
-  let unidades = [];
-  let error = "";
-  let cargado = false;
+export class MisVehiculos {
+  #servicios;
+  #avisar;
+  #irA;
+  #unidades = [];
+  #error = "";
+  #cargado = false;
+  #lista = Dom.crear("div", { clase: "mis-lista" });
 
-  const lista = Dom.crear("div", { clase: "mis-lista" });
-  contenedor.replaceChildren(
-    Dom.crear("div", { clase: "bloque-cabeza" }, [Dom.crear("h2", { texto: "Mis vehículos" })]),
-    lista,
-    Dom.crear("section", { clase: "bloque" }, [cajaEditor]),
-  );
-
-  async function cargar() {
-    try {
-      unidades = await servicios.misVehiculos();
-      error = "";
-    } catch (e) {
-      error = Errores.mensaje(e);
-    }
-    cargado = true;
-    pintar();
-    return unidades;
+  constructor({ contenedor, servicios, avisar, irA, cajaEditor }) {
+    this.#servicios = servicios;
+    this.#avisar = avisar;
+    this.#irA = irA;
+    contenedor.replaceChildren(
+      Dom.crear("div", { clase: "bloque-cabeza" }, [Dom.crear("h2", { texto: "Mis vehículos" })]),
+      this.#lista,
+      Dom.crear("section", { clase: "bloque" }, [cajaEditor]),
+    );
   }
 
-  function pintar() {
-    if (error) {
-      lista.replaceChildren(Dom.crear("p", { clase: "alerta", texto: `Sin datos: ${error}` }));
+  /** Unidades cargadas la última vez. */
+  unidades() {
+    return this.#unidades;
+  }
+
+  async cargar() {
+    try {
+      this.#unidades = await this.#servicios.misVehiculos();
+      this.#error = "";
+    } catch (e) {
+      this.#error = Errores.mensaje(e);
+    }
+    this.#cargado = true;
+    this.pintar();
+    return this.#unidades;
+  }
+
+  pintar() {
+    const lista = this.#lista;
+    if (this.#error) {
+      lista.replaceChildren(Dom.crear("p", { clase: "alerta", texto: `Sin datos: ${this.#error}` }));
       return;
     }
-    if (!cargado) {
+    if (!this.#cargado) {
       lista.replaceChildren(Dom.crear("p", { clase: "vacio", texto: "Cargando tus unidades…" }));
       return;
     }
-    if (unidades.length === 0) {
+    if (this.#unidades.length === 0) {
       lista.replaceChildren(Dom.crear("p", { clase: "vacio", texto: "Todavía no tienes unidades asignadas. Cuando la empresa te asigne una, aparecerá aquí." }));
       return;
     }
-    lista.replaceChildren(...unidades.map((u) => {
-      const actual = u.id_vehiculo === contexto.actual();
-      const usar = Dom.crear("button", { clase: actual ? "btn-sec" : "btn-prim", atributos: { type: "button" } }, [
-        Dom.icono(actual ? "bi-check2-circle" : "bi-joystick"), Dom.crear("span", { texto: actual ? "Seleccionada" : "Usar esta unidad" }),
-      ]);
-      usar.addEventListener("click", () => {
-        if (contexto.fijar(u.id_vehiculo)) avisar(`Ahora controlas «${u.nombre}».`, "ok");
-        pintar();
-        irA("control");
-      });
-      return Dom.crear("article", { clase: "mi-unidad", atributos: { "data-actual": actual ? "si" : "" } }, [
-        Dom.icono("bi-truck-front"),
-        Dom.crear("div", { clase: "mi-unidad-texto" }, [
-          Dom.crear("strong", { texto: u.nombre }),
-          Dom.crear("span", { texto: `${u.modelo || "Sin modelo"} · Serie ${u.numero_serie || "—"}` }),
-        ]),
-        usar,
-        soporte(u),
-      ]);
-    }));
+    lista.replaceChildren(...this.#unidades.map((u) => this.#tarjeta(u)));
+  }
+
+  // =================================================================
+  // Interno
+  // =================================================================
+  #tarjeta(u) {
+    const actual = u.id_vehiculo === contexto.actual();
+    const usar = Dom.crear("button", { clase: actual ? "btn-sec" : "btn-prim", atributos: { type: "button" } }, [
+      Dom.icono(actual ? "bi-check2-circle" : "bi-joystick"), Dom.crear("span", { texto: actual ? "Seleccionada" : "Usar esta unidad" }),
+    ]);
+    usar.addEventListener("click", () => {
+      if (contexto.fijar(u.id_vehiculo)) this.#avisar(`Ahora controlas «${u.nombre}».`, "ok");
+      this.pintar();
+      this.#irA("control");
+    });
+    return Dom.crear("article", { clase: "mi-unidad", atributos: { "data-actual": actual ? "si" : "" } }, [
+      Dom.icono("bi-truck-front"),
+      Dom.crear("div", { clase: "mi-unidad-texto" }, [
+        Dom.crear("strong", { texto: u.nombre }),
+        Dom.crear("span", { texto: `${u.modelo || "Sin modelo"} · Serie ${u.numero_serie || "—"}` }),
+      ]),
+      usar,
+      this.#soporte(u),
+    ]);
   }
 
   // ----- Autorización de soporte para la empresa -----
   // El servidor decide; aquí solo se pide y se muestra el tiempo que queda.
-  function soporte(u) {
+  #soporte(u) {
+    const servicios = this.#servicios;
+    const avisar = this.#avisar;
     const segundos = Number(u.soporte_segundos) || 0;
     const caja = Dom.crear("div", { clase: "soporte", atributos: { "data-activo": segundos > 0 ? "si" : "" } });
     if (segundos > 0) {
@@ -85,7 +106,7 @@ export function crearMisVehiculos({ contenedor, servicios, avisar, irA, cajaEdit
         } catch (e) {
           avisar(`Revocar soporte: ${Errores.mensaje(e)}`, "error");
         }
-        await cargar();
+        await this.cargar();
       });
       caja.append(
         Dom.icono("bi-shield-check"),
@@ -107,7 +128,7 @@ export function crearMisVehiculos({ contenedor, servicios, avisar, irA, cajaEdit
         } catch (e) {
           avisar(`Autorizar soporte: ${Errores.mensaje(e)}`, "error");
         }
-        await cargar();
+        await this.cargar();
       });
       caja.append(
         Dom.icono("bi-shield-lock"),
@@ -118,6 +139,4 @@ export function crearMisVehiculos({ contenedor, servicios, avisar, irA, cajaEdit
     }
     return caja;
   }
-
-  return { cargar, pintar, unidades: () => unidades };
 }
