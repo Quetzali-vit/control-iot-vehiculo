@@ -15,7 +15,7 @@ import { MotorGestos } from "./gesture-engine.js";
 import { ControladorComandos, ESTADOS } from "./command-controller.js";
 import { Leyenda } from "./leyenda.js";
 
-const CLAVE_CALIBRACION = "control-iot:cv-calibracion";
+const CLAVE_CALIBRACION = "control-iot:cv-calibracion-v2"; // v2: lateralidad por posición
 const COLOR = { Izquierda: "#38bdf8", Derecha: "#f472b6" };
 const NOMBRE_ESTADO = {
   DESARMADO: "Apagado", LOCAL: "Simulación (no envía)", ARMADO: "Enviando al carrito",
