@@ -27,6 +27,7 @@ import { crearCuenta } from "./ui/cuenta.js";
 import { crearVistaAdmin } from "./ui/admin.js";
 import { crearMisVehiculos } from "./ui/mis-vehiculos.js";
 import { crearEditorDemos } from "./ui/editor-demos.js";
+import { PanelGestos } from "./cv/panel-gestos.js";
 import { $, crear, nombreLegible } from "./utils/dom.js";
 import { mensajeDeError } from "./utils/errores.js";
 
@@ -222,6 +223,13 @@ function iniciarPlataforma(yo) {
   for (const boton of document.querySelectorAll("[data-detener]")) boton.addEventListener("click", () => pedirDetener("detener"));
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && !evento.repeat && !evento.target.closest?.("input,select,textarea")) pedirDetener("teclado");
+  });
+
+  // ----- Gestos (práctica 5.1): misma sesión, mismo carrito, mismo coordinador -----
+  let panelGestos = null;
+  $("#btn-gestos").addEventListener("click", () => {
+    if (!panelGestos) panelGestos = new PanelGestos({ coordinador, store, avisar });
+    panelGestos.abrir();
   });
 
   // ----- Editores de demos (uno por vista que lo usa) -----

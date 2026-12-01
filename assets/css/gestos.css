@@ -1,0 +1,79 @@
+/* Control por gestos (práctica 5.1 integrada en CONTROL) */
+.btn-gestos {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid rgba(60, 214, 255, .55); background: rgba(60, 214, 255, .12); color: var(--cian);
+  font-weight: 700; letter-spacing: .02em;
+}
+.btn-gestos:hover { background: rgba(60, 214, 255, .22); }
+.btn-gestos:focus-visible { outline: 3px solid var(--ambar-claro); outline-offset: 2px; }
+
+.gestos-ventana {
+  width: min(1180px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
+  padding: 16px; border: 1px solid var(--borde); border-radius: 18px;
+  background: #0b1120; color: var(--texto); box-shadow: 0 24px 60px rgba(0, 0, 0, .6);
+}
+.gestos-ventana::backdrop { background: rgba(3, 6, 14, .78); backdrop-filter: blur(3px); }
+.gestos-cabeza { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.gestos-cabeza h2 { font-family: var(--f-titulo); font-size: 1.5rem; margin: 0; letter-spacing: .03em; }
+.gestos-sub { margin: 2px 0 0; color: var(--suave); font-size: .9rem; }
+.gestos-cerrar {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--vidrio); color: var(--texto);
+}
+
+.gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; }
+.gestos-escenario {
+  position: relative; aspect-ratio: 4 / 3; background: #000; border: 1px solid var(--borde);
+  border-radius: 14px; overflow: hidden;
+}
+.gestos-escenario video, .gestos-escenario canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+.gestos-escenario.espejo video { transform: scaleX(-1); }
+.gestos-vacio { position: absolute; inset: 0; display: grid; place-content: center; margin: 0; color: var(--suave); }
+.gestos-aviso {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); max-width: 92%; margin: 0;
+  padding: 8px 12px; border-radius: 10px; border: 1px solid var(--ambar); background: rgba(7, 10, 18, .9);
+  font-weight: 600; text-align: center;
+}
+
+.gestos-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.btn-gesto {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--vidrio-alto); color: var(--texto); font-weight: 600;
+}
+.btn-gesto.primario { background: var(--cian); color: #04121a; border-color: transparent; }
+.btn-gesto.detener {
+  margin-left: auto; background: var(--rojo); color: #fff; border-color: transparent;
+  font-family: var(--f-titulo); font-size: 1.1rem; letter-spacing: .1em; min-width: 150px; justify-content: center;
+}
+.btn-gesto:disabled { opacity: .45; }
+.btn-gesto:focus-visible, .gestos-cerrar:focus-visible { outline: 3px solid var(--ambar-claro); outline-offset: 2px; }
+.gestos-envio {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--borde); border-radius: 10px; font-weight: 600;
+}
+.gestos-envio .form-check-input { width: 2.4em; height: 1.25em; margin: 0; }
+.gestos-motivo { min-height: 1.4em; margin: 8px 0 0; color: var(--ambar-claro); font-size: .9rem; }
+
+.gestos-estado { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0 0 10px; font-size: .92rem; }
+.gestos-estado dt { color: var(--suave); font-weight: 500; }
+.gestos-estado dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.gestos-estado dd[data-estado="ARMADO"], .gestos-estado dd[data-estado="ENVIANDO"] { color: var(--ok); }
+.gestos-estado dd[data-estado="LOCAL"] { color: var(--espera); }
+.gestos-estado dd[data-estado="ERROR"] { color: var(--falla); }
+.gestos-ayuda { color: var(--suave); font-size: .85rem; margin: 0 0 8px; }
+
+.gestos-leyenda { width: 100%; font-size: .82rem; border-collapse: collapse; }
+.gestos-leyenda td { padding: 4px 6px; vertical-align: middle; border-top: 1px solid var(--borde); }
+.gestos-leyenda td:first-child { width: 92px; }
+.gestos-leyenda td:last-child { font-weight: 700; color: var(--ambar-claro); white-space: nowrap; }
+.gestos-leyenda canvas { display: block; border-radius: 10px; border: 1px solid var(--borde); }
+.gestos-leyenda .mano-izq { color: #38bdf8; }
+.gestos-leyenda .mano-der { color: #f472b6; }
+.gestos-leyenda .mano-ambas { color: var(--falla); }
+
+@media (max-width: 860px) {
+  .gestos-cuerpo { grid-template-columns: 1fr; }
+  .btn-gesto.detener { margin-left: 0; width: 100%; }
+}

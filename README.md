@@ -201,3 +201,20 @@ Commits sugeridos: estructura inicial · cliente REST · WebSocket e indicadores
 **4.3:** el WebSocket ya no acepta conexiones anónimas. El firmware del ESP32 debe conectarse a `wss://quetzali-iot.duckdns.org/ws/vehiculos/{id}?clave=<API_KEY del .env del servidor>` para seguir recibiendo los movimientos.
 
 En la práctica 4.2 el vehículo físico no formaba parte de la validación. Si el ESP32 está conectado con el código de la etapa anterior, cada movimiento se detiene solo a los 2 s (`DURACION_MOVIMIENTO_MS`). Para que el carrito siga mientras mantienes un joystick, pon ese valor en `0`: la app ya envía DETENER al soltar.
+
+## Control por gestos (integración de la práctica 5.1)
+
+En la vista **Control** está el botón **«Gestos»**. Abre una ventana con la cámara que reconoce
+gestos de ambas manos con MediaPipe Hand Landmarker y mueve el carrito **con la misma sesión y el
+mismo vehículo** de CONTROL: no pide iniciar sesión otra vez.
+
+- Los módulos vienen tal cual de la práctica 5.1
+  ([practica-5-1-cv-iot](https://github.com/Quetzali-vit/practica-5-1-cv-iot)) y están en
+  `assets/js/cv/`: cámara, detector, motor de gestos (puro), controlador seguro y leyenda.
+- Los comandos salen por el **mismo coordinador que usa el joystick** (`AdaptadorCoordinador`), así
+  aparecen en el registro de acciones, se correlacionan con el WebSocket y respetan DETENER prioritario.
+- **Fuente exclusiva:** mientras la ventana está abierta tapa el joystick; al cerrarla o apagar la
+  cámara se pide DETENER si había algo en marcha.
+- Empieza en **simulación**. «Mover el carrito» solo se activa con cámara, calibración, catálogo
+  listo, WebSocket en línea y sin DEMO; si algo de eso falla se desarma y hay que volver a activarlo.
+- Para empezar o reanudar: **ambos puños**. Esc o DETENER paran el carrito.

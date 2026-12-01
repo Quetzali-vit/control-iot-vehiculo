@@ -18,6 +18,7 @@
         integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/css/administracion.css">
+  <link rel="stylesheet" href="assets/css/gestos.css">
   <script type="module" src="assets/js/app.js"></script>
 </head>
 <body data-vista="control">
@@ -128,6 +129,9 @@
           </div>
           <div class="estado-lado">
             <span id="chip-energia" class="chip-energia" data-estado="off"><i class="bi bi-power" aria-hidden="true"></i><span>Apagado</span></span>
+            <button id="btn-gestos" class="btn-gestos" type="button" title="Controlar el carrito con gestos de las manos (cámara)">
+              <i class="bi bi-hand-index-thumb" aria-hidden="true"></i><span>Gestos</span>
+            </button>
             <p id="estado-carga" class="estado-carga" role="status">Cargando…</p>
             <button id="btn-reintentar" class="btn-reintentar" type="button" hidden>Reintentar</button>
           </div>
