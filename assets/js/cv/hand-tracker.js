@@ -17,7 +17,6 @@ export class DetectorManos {
     this.ultimoTiempoVideo = -1;
     this.ultimoTimestamp = 0;
     this.invertirLado = config.INVERTIR_LATERALIDAD;
-    this.ultimoLadoUnico = null;
   }
 
   get listo() {
@@ -63,56 +62,17 @@ export class DetectorManos {
     this.ultimoTimestamp = timestamp;
 
     const resultado = this.landmarker.detectForVideo(video, timestamp);
-    const listas = resultado.landmarks || [];
-    // La lateralidad se decide por la POSICIÓN en la imagen: con algunas cámaras la
-    // etiqueta de MediaPipe sale invertida y una mano derecha se tomaba por izquierda.
-    const crudos = DetectorManos.ladosPorPosicion(listas, this.ultimoLadoUnico);
-    if (listas.length === 1) this.ultimoLadoUnico = crudos[0];
-    const manos = listas.map((landmarks, i) => {
+    const manos = (resultado.landmarks || []).map((landmarks, i) => {
       const categoria = resultado.handedness?.[i]?.[0];
       return {
         landmarks,
-        ladoCrudo: crudos[i],                                  // por posición (cámara sin espejo)
-        ladoMediaPipe: categoria?.categoryName || null,        // solo informativo
-        lado: this.traducirLado(crudos[i]),
-        // Confianza de la CLASIFICACIÓN de lateralidad de MediaPipe (no del gesto)
+        ladoCrudo: categoria?.categoryName || null, // "Left"/"Right" tal como lo entrega MediaPipe
+        lado: this.traducirLado(categoria?.categoryName),
+        // Confianza de la CLASIFICACIÓN de lateralidad (no del gesto)
         confianzaLado: categoria?.score ?? 0,
       };
     });
     return { manos, timestamp };
-  }
-
-  /**
-   * Lateralidad por posición. Con la cámara de frente y SIN espejo, la mano
-   * izquierda de la persona aparece del lado DERECHO de la imagen (x mayor).
-   * Es lo mismo que la persona ve en la vista espejo: su mano izquierda, a su izquierda.
-   *   · Dos manos: la de x mayor es "Left" y la otra "Right".
-   *   · Una mano: según la mitad de la imagen, con un margen central de ±0.08
-   *     donde se conserva la etiqueta anterior (evita parpadeos al cruzar el centro).
-   * Método estático PURO.
-   * @returns {Array<"Left"|"Right">}
-   */
-  static ladosPorPosicion(listas, previoUnico = null) {
-    const centro = (lm) => {
-      const ids = [0, 5, 9, 13, 17];
-      return ids.reduce((s, i) => s + lm[i].x, 0) / ids.length;
-    };
-    const xs = listas.map(centro);
-    if (xs.length === 0) return [];
-    if (xs.length === 1) {
-      const x = xs[0];
-      if (x > 0.58) return ["Left"];
-      if (x < 0.42) return ["Right"];
-      return [previoUnico || (x >= 0.5 ? "Left" : "Right")];
-    }
-    const orden = xs.map((x, i) => ({ x, i })).sort((a, b) => b.x - a.x);
-    const lados = new Array(xs.length);
-    orden.forEach(({ i, x }, k) => {
-      if (k === 0) lados[i] = "Left";
-      else if (k === 1) lados[i] = "Right";
-      else lados[i] = x >= 0.5 ? "Left" : "Right";
-    });
-    return lados;
   }
 
   traducirLado(nombre) {
