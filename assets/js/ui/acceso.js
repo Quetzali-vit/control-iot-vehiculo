@@ -6,32 +6,32 @@
 // permiten; aquí solo se muestra.
 import { servicios } from "../api/servicios.js";
 import { sesion } from "../estado/sesion.js";
-import { fijarVehiculo } from "../estado/contexto.js";
-import { $, crear, icono } from "../utils/dom.js";
-import { mensajeDeError } from "../utils/errores.js";
+import { contexto } from "../estado/contexto.js";
+import { Dom } from "../utils/dom.js";
+import { Errores } from "../utils/errores.js";
 
 export function mostrarAcceso(motivo = "") {
-  const pantalla = $("#acceso");
-  const formulario = $("#form-login");
-  const correo = $("#login-correo");
-  const contrasena = $("#login-contrasena");
-  const nota = $("#login-nota");
-  const boton = $("#btn-login");
-  const lista = $("#catalogo-lista");
-  const estadoCatalogo = $("#catalogo-estado");
-  const nombreInvitado = $("#invitado-nombre");
+  const pantalla = Dom.$("#acceso");
+  const formulario = Dom.$("#form-login");
+  const correo = Dom.$("#login-correo");
+  const contrasena = Dom.$("#login-contrasena");
+  const nota = Dom.$("#login-nota");
+  const boton = Dom.$("#btn-login");
+  const lista = Dom.$("#catalogo-lista");
+  const estadoCatalogo = Dom.$("#catalogo-estado");
+  const nombreInvitado = Dom.$("#invitado-nombre");
 
   document.body.dataset.rol = "ANONIMO";
   pantalla.hidden = false;
-  $("#app").hidden = true;
-  $("#nav").hidden = true;
+  Dom.$("#app").hidden = true;
+  Dom.$("#nav").hidden = true;
 
   if (motivo) {
     nota.textContent = motivo;
     nota.dataset.tipo = "aviso";
   }
 
-  $("#mostrar-contrasena").addEventListener("change", (e) => {
+  Dom.$("#mostrar-contrasena").addEventListener("change", (e) => {
     contrasena.type = e.target.checked ? "text" : "password";
   });
 
@@ -51,7 +51,7 @@ export function mostrarAcceso(motivo = "") {
       sesion.guardar({ token: datos.token, tipo: "usuario", usuario: datos.usuario });
       location.reload();
     } catch (error) {
-      nota.textContent = error?.status === 401 ? "Correo o contraseña incorrectos." : mensajeDeError(error);
+      nota.textContent = error?.status === 401 ? "Correo o contraseña incorrectos." : Errores.mensaje(error);
       nota.dataset.tipo = "error";
       boton.disabled = false;
       contrasena.focus();
@@ -68,15 +68,15 @@ export function mostrarAcceso(motivo = "") {
       estadoCatalogo.hidden = modelos.length > 0;
       if (modelos.length === 0) estadoCatalogo.textContent = "Todavía no hay modelos publicados.";
     } catch (error) {
-      estadoCatalogo.textContent = `No se pudo cargar el catálogo: ${mensajeDeError(error)}`;
+      estadoCatalogo.textContent = `No se pudo cargar el catálogo: ${Errores.mensaje(error)}`;
     }
   }
 
   function tarjetaModelo(m) {
     const libres = Number(m.disponibles) || 0;
     const exhibicion = Number(m.unidades_exhibicion) || 0;
-    const boton = crear("button", { clase: "btn-probar", atributos: { type: "button" } }, [
-      icono("bi-joystick"), crear("span", { texto: libres > 0 ? "Probar ahora" : exhibicion > 0 ? "Ocupado" : "No disponible" }),
+    const boton = Dom.crear("button", { clase: "btn-probar", atributos: { type: "button" } }, [
+      Dom.icono("bi-joystick"), Dom.crear("span", { texto: libres > 0 ? "Probar ahora" : exhibicion > 0 ? "Ocupado" : "No disponible" }),
     ]);
     boton.disabled = libres === 0;
     boton.addEventListener("click", () => iniciarPrueba(m, boton));
@@ -84,17 +84,17 @@ export function mostrarAcceso(motivo = "") {
     let disponibilidad = "Sin unidades de exhibición";
     if (exhibicion > 0) disponibilidad = libres > 0 ? `${libres} de ${exhibicion} libre(s) para probar` : "En uso por otra persona. Intenta en unos minutos.";
 
-    return crear("article", { clase: "modelo-tarjeta" }, [
-      crear("div", { clase: "modelo-cabeza" }, [
-        crear("h3", { texto: m.nombre }),
-        ...(m.precio != null ? [crear("span", { clase: "modelo-precio", texto: `$${Number(m.precio).toLocaleString("es-MX")}` })] : []),
+    return Dom.crear("article", { clase: "modelo-tarjeta" }, [
+      Dom.crear("div", { clase: "modelo-cabeza" }, [
+        Dom.crear("h3", { texto: m.nombre }),
+        ...(m.precio != null ? [Dom.crear("span", { clase: "modelo-precio", texto: `$${Number(m.precio).toLocaleString("es-MX")}` })] : []),
       ]),
-      crear("p", { clase: "modelo-desc", texto: m.descripcion || "Sin descripción." }),
-      crear("p", { clase: "modelo-meta" }, [
-        icono("bi-cpu"), crear("span", { texto: m.microcontrolador || "Microcontrolador no indicado" }),
+      Dom.crear("p", { clase: "modelo-desc", texto: m.descripcion || "Sin descripción." }),
+      Dom.crear("p", { clase: "modelo-meta" }, [
+        Dom.icono("bi-cpu"), Dom.crear("span", { texto: m.microcontrolador || "Microcontrolador no indicado" }),
       ]),
-      crear("p", { clase: "modelo-disp", atributos: { "data-libre": libres > 0 ? "si" : "no" } }, [
-        icono(libres > 0 ? "bi-check-circle" : "bi-hourglass-split"), crear("span", { texto: disponibilidad }),
+      Dom.crear("p", { clase: "modelo-disp", atributos: { "data-libre": libres > 0 ? "si" : "no" } }, [
+        Dom.icono(libres > 0 ? "bi-check-circle" : "bi-hourglass-split"), Dom.crear("span", { texto: disponibilidad }),
       ]),
       boton,
     ]);
@@ -116,18 +116,18 @@ export function mostrarAcceso(motivo = "") {
           comandos_permitidos: prueba.comandos_permitidos,
         },
       });
-      fijarVehiculo(prueba.id_vehiculo, { recordar: false });
+      contexto.fijar(prueba.id_vehiculo, { recordar: false });
       location.reload();
     } catch (error) {
       estadoCatalogo.textContent = error?.status === 409
         ? "Esa unidad ya la está probando otra persona. Intenta en unos minutos."
-        : `No se pudo iniciar la prueba: ${mensajeDeError(error)}`;
+        : `No se pudo iniciar la prueba: ${Errores.mensaje(error)}`;
       boton.disabled = false;
       cargarCatalogo();
     }
   }
 
-  $("#btn-recargar-catalogo").addEventListener("click", cargarCatalogo);
+  Dom.$("#btn-recargar-catalogo").addEventListener("click", cargarCatalogo);
   cargarCatalogo();
   correo.focus();
 }

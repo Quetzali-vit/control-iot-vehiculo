@@ -2,20 +2,20 @@
 // unidad y, para el invitado, la cuenta regresiva de su prueba.
 import { servicios } from "../api/servicios.js";
 import { sesion } from "../estado/sesion.js";
-import { alCambiarVehiculo, fijarVehiculo, vehiculoActual } from "../estado/contexto.js";
-import { $, crear } from "../utils/dom.js";
+import { contexto } from "../estado/contexto.js";
+import { Dom } from "../utils/dom.js";
 
 const ROLES = { ADMIN: "Administrador", USUARIO: "Comprador", INVITADO: "Invitado" };
 
 export function crearCuenta({ avisar, alTerminarPrueba }) {
-  const nombre = $("#cuenta-nombre");
-  const rol = $("#cuenta-rol");
-  const salir = $("#btn-salir");
-  const selector = $("#sel-vehiculo");
-  const fijo = $("#vehiculo-fijo");
-  const banner = $("#banner-prueba");
-  const reloj = $("#prueba-reloj");
-  const terminar = $("#btn-terminar-prueba");
+  const nombre = Dom.$("#cuenta-nombre");
+  const rol = Dom.$("#cuenta-rol");
+  const salir = Dom.$("#btn-salir");
+  const selector = Dom.$("#sel-vehiculo");
+  const fijo = Dom.$("#vehiculo-fijo");
+  const banner = Dom.$("#banner-prueba");
+  const reloj = Dom.$("#prueba-reloj");
+  const terminar = Dom.$("#btn-terminar-prueba");
 
   const datos = sesion.get();
   const clave = sesion.rol();
@@ -43,22 +43,22 @@ export function crearCuenta({ avisar, alTerminarPrueba }) {
   function fijarOpciones(lista) {
     opciones = lista;
     selector.replaceChildren(...lista.map((u) => {
-      const opcion = crear("option", { texto: u.etiqueta || u.nombre, atributos: { value: String(u.id_vehiculo) } });
+      const opcion = Dom.crear("option", { texto: u.etiqueta || u.nombre, atributos: { value: String(u.id_vehiculo) } });
       return opcion;
     }));
     selector.hidden = lista.length === 0;
     fijo.hidden = lista.length > 0;
-    if (lista.some((u) => u.id_vehiculo === vehiculoActual())) selector.value = String(vehiculoActual());
+    if (lista.some((u) => u.id_vehiculo === contexto.actual())) selector.value = String(contexto.actual());
   }
 
   // Si la unidad cambia desde otra vista (p. ej. «Usar esta unidad»), el selector la refleja
-  alCambiarVehiculo((id) => {
+  contexto.alCambiar((id) => {
     if (opciones.some((u) => u.id_vehiculo === id)) selector.value = String(id);
   });
 
   selector.addEventListener("change", () => {
     const id = Number.parseInt(selector.value, 10);
-    if (fijarVehiculo(id)) {
+    if (contexto.fijar(id)) {
       const u = opciones.find((o) => o.id_vehiculo === id);
       avisar(`Unidad cambiada: ${u?.nombre ?? id}.`, "ok");
     }

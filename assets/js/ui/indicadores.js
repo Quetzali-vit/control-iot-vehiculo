@@ -1,5 +1,5 @@
 // Panel de conectividad: tres indicadores independientes (texto + icono + color).
-import { $ } from "../utils/dom.js";
+import { Dom } from "../utils/dom.js";
 
 const PRESENTACION = {
   ws: {
@@ -22,13 +22,13 @@ const PRESENTACION = {
 
 export function crearIndicadores(store, { onReconectarWs, onComprobarApi }) {
   const elementos = {
-    ws: $("#ind-ws"),
-    api: $("#ind-api"),
-    rds: $("#ind-rds"),
+    ws: Dom.$("#ind-ws"),
+    api: Dom.$("#ind-api"),
+    rds: Dom.$("#ind-rds"),
   };
 
-  $("#ind-ws-accion").addEventListener("click", onReconectarWs);
-  $("#ind-api-accion").addEventListener("click", onComprobarApi);
+  Dom.$("#ind-ws-accion").addEventListener("click", onReconectarWs);
+  Dom.$("#ind-api-accion").addEventListener("click", onComprobarApi);
 
   function pintar(clave, estado, detalle) {
     const el = elementos[clave];
@@ -46,8 +46,8 @@ export function crearIndicadores(store, { onReconectarWs, onComprobarApi }) {
     pintar("ws", s.ws, s.wsDetalle);
     pintar("api", s.api, s.apiDetalle);
     pintar("rds", s.rds, s.rdsDetalle);
-    $("#ind-ws-accion").hidden = s.ws !== "desconectado";
-    $("#ind-api-accion").hidden = s.api !== "no_disponible";
+    Dom.$("#ind-ws-accion").hidden = s.ws !== "desconectado";
+    Dom.$("#ind-api-accion").hidden = s.api !== "no_disponible";
   }
 
   store.subscribe(render);

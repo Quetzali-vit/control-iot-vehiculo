@@ -1,7 +1,7 @@
 // Selección, inicio y cancelación de DEMO existentes. La secuencia la ejecuta el backend;
 // aquí solo se refleja el avance que llega por WebSocket.
-import { vehiculoActual } from "../estado/contexto.js";
-import { mensajeDeError } from "../utils/errores.js";
+import { contexto } from "../estado/contexto.js";
+import { Errores } from "../utils/errores.js";
 
 export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, avisar }) {
   let iniciando = false;
@@ -60,7 +60,7 @@ export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, a
       avisar(`DEMO «${demo.nombre}» aceptada por la API (${status}). Sigue el avance por WebSocket.`, "ok");
     } catch (error) {
       if (store.get().demoActiva?.fase === "solicitada") store.set({ demoActiva: null });
-      const mensaje = mensajeDeError(error);
+      const mensaje = Errores.mensaje(error);
       if (!manejarErrorClave(error, mensaje)) avisar(`DEMO: ${mensaje}`, "error");
       if (error?.status === 409) sincronizar();
     } finally {
@@ -80,7 +80,7 @@ export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, a
       const { datos } = await servicios.cancelarDemo(clave);
       avisar(datos?.mensaje || "Cancelación aceptada por la API.", "ok");
     } catch (error) {
-      const mensaje = mensajeDeError(error);
+      const mensaje = Errores.mensaje(error);
       if (error?.status === 404) {
         store.set({ demoActiva: null });
         avisar("No había una DEMO en curso.", "aviso");
@@ -93,7 +93,7 @@ export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, a
   }
 
   function onEventoWs(evento) {
-    if (!evento || evento.id_vehiculo !== vehiculoActual()) return;
+    if (!evento || evento.id_vehiculo !== contexto.actual()) return;
     const actual = store.get().demoActiva;
 
     switch (evento.evento) {

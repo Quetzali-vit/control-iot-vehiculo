@@ -1,7 +1,7 @@
 // Vista MONITOREO: tarjeta del último movimiento y tabla de diez registros.
 // Todo el texto que viene de la API se pinta con textContent (sin innerHTML).
-import { $, crear, nombreLegible } from "../utils/dom.js";
-import { aFecha, fechaCorta, horaLocal } from "../utils/fechas.js";
+import { Dom } from "../utils/dom.js";
+import { Fechas } from "../utils/fechas.js";
 
 // Icono por comando, igual que en los botones de CONTROL
 const ICONOS = {
@@ -14,17 +14,17 @@ const ICONOS = {
 };
 
 export function crearVistaMonitoreo(store) {
-  const tarjeta = $("#mon-tarjeta");
-  const icono = $("#mon-icono");
-  const movimiento = $("#mon-movimiento");
-  const codigo = $("#mon-codigo");
-  const fecha = $("#mon-fecha");
-  const hora = $("#mon-hora");
-  const nota = $("#mon-nota");
-  const cuerpo = $("#mon-tabla-cuerpo");
-  const estadoTabla = $("#mon-tabla-estado");
-  const total = $("#mon-total");
-  const vehiculo = $("#mon-vehiculo");
+  const tarjeta = Dom.$("#mon-tarjeta");
+  const icono = Dom.$("#mon-icono");
+  const movimiento = Dom.$("#mon-movimiento");
+  const codigo = Dom.$("#mon-codigo");
+  const fecha = Dom.$("#mon-fecha");
+  const hora = Dom.$("#mon-hora");
+  const nota = Dom.$("#mon-nota");
+  const cuerpo = Dom.$("#mon-tabla-cuerpo");
+  const estadoTabla = Dom.$("#mon-tabla-estado");
+  const total = Dom.$("#mon-total");
+  const vehiculo = Dom.$("#mon-vehiculo");
 
   let firmaHistorial = "";
 
@@ -46,15 +46,15 @@ export function crearVistaMonitoreo(store) {
       return;
     }
 
-    const f = aFecha(u.fecha);
+    const f = Fechas.aFecha(u.fecha);
     tarjeta.dataset.estado = u.comando === "DETENER" ? "detenido" : "activo";
     tarjeta.dataset.origen = u.origen;
     icono.className = `bi ${ICONOS[u.comando] ?? "bi-record-circle"}`;
-    movimiento.textContent = nombreLegible(u.comando);
+    movimiento.textContent = Dom.nombreLegible(u.comando);
     codigo.hidden = u.codigo === null;
     codigo.textContent = u.codigo === null ? "" : `Código ${u.codigo}`;
-    fecha.textContent = fechaCorta(f);
-    hora.textContent = horaLocal(f);
+    fecha.textContent = Fechas.fechaCorta(f);
+    hora.textContent = Fechas.horaLocal(f);
 
     const partes = [u.origen === "wss" ? "Recibido por WebSocket" : "Leído de la API (REST)"];
     if (u.esDemo) partes.push("paso de una DEMO: no entra al historial individual");
@@ -64,16 +64,16 @@ export function crearVistaMonitoreo(store) {
   }
 
   function filaMovimiento(m, indice) {
-    const f = aFecha(m.fecha_hora);
-    return crear("tr", {}, [
-      crear("td", { clase: "mon-num", texto: String(indice + 1) }),
-      crear("td", { clase: "mon-mov" }, [
-        crear("i", { clase: `bi ${ICONOS[m.comando] ?? "bi-record-circle"}`, atributos: { "aria-hidden": "true" } }),
-        crear("span", { texto: nombreLegible(m.comando) }),
-        ...(Number.isInteger(m.codigo) ? [crear("span", { clase: "mon-cod", texto: String(m.codigo) })] : []),
+    const f = Fechas.aFecha(m.fecha_hora);
+    return Dom.crear("tr", {}, [
+      Dom.crear("td", { clase: "mon-num", texto: String(indice + 1) }),
+      Dom.crear("td", { clase: "mon-mov" }, [
+        Dom.crear("i", { clase: `bi ${ICONOS[m.comando] ?? "bi-record-circle"}`, atributos: { "aria-hidden": "true" } }),
+        Dom.crear("span", { texto: Dom.nombreLegible(m.comando) }),
+        ...(Number.isInteger(m.codigo) ? [Dom.crear("span", { clase: "mon-cod", texto: String(m.codigo) })] : []),
       ]),
-      crear("td", { texto: fechaCorta(f) }),
-      crear("td", { clase: "mon-hora", texto: horaLocal(f) }),
+      Dom.crear("td", { texto: Fechas.fechaCorta(f) }),
+      Dom.crear("td", { clase: "mon-hora", texto: Fechas.horaLocal(f) }),
     ]);
   }
 

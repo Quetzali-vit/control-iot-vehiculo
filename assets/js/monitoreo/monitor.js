@@ -11,9 +11,9 @@
 // - Una respuesta REST vieja jamás sobrescribe información más nueva (se comparan
 //   los sellos de cada petición y la marca temporal del estado).
 import { CONFIG } from "../config.js";
-import { vehiculoActual } from "../estado/contexto.js";
-import { mensajeDeError } from "../utils/errores.js";
-import { aFecha } from "../utils/fechas.js";
+import { contexto } from "../estado/contexto.js";
+import { Errores } from "../utils/errores.js";
+import { Fechas } from "../utils/fechas.js";
 
 // Eventos WSS que SÍ corresponden a un movimiento individual persistido
 const EVENTOS_MOVIMIENTO = new Set(["movimiento"]);
@@ -46,8 +46,8 @@ export function crearMonitor({ servicios, store, avisar }) {
   /** ¿La información nueva es posterior a la que ya está en pantalla? */
   function esMasNuevo(nuevo, actual) {
     if (!actual) return true;
-    const fNuevo = aFecha(nuevo.fecha);
-    const fActual = aFecha(actual.fecha);
+    const fNuevo = Fechas.aFecha(nuevo.fecha);
+    const fActual = Fechas.aFecha(actual.fecha);
     if (fNuevo && fActual && fNuevo.getTime() !== fActual.getTime()) return fNuevo > fActual;
     // Con la misma marca (o sin marca), un evento WSS gana a una respuesta REST:
     // el WebSocket avisa antes de que el GET alcance a reflejarlo.
@@ -70,7 +70,7 @@ export function crearMonitor({ servicios, store, avisar }) {
       store.set({ estadoCargando: false, estadoError: "" });
     } catch (error) {
       if (sello < ultimoEstadoAplicado) return;
-      store.set({ estadoCargando: false, estadoError: mensajeDeError(error) });
+      store.set({ estadoCargando: false, estadoError: Errores.mensaje(error) });
     }
   }
 
@@ -92,7 +92,7 @@ export function crearMonitor({ servicios, store, avisar }) {
       }
     } catch (error) {
       if (sello >= ultimoHistorialAplicado) {
-        store.set({ historialCargando: false, historialError: mensajeDeError(error) });
+        store.set({ historialCargando: false, historialError: Errores.mensaje(error) });
       }
     } finally {
       historialEnCurso = false;
@@ -123,7 +123,7 @@ export function crearMonitor({ servicios, store, avisar }) {
   /** Eventos del WebSocket compartido con CONTROL. */
   function onEventoWs(evento) {
     if (!evento || typeof evento !== "object") return;
-    if (evento.id_vehiculo !== undefined && evento.id_vehiculo !== vehiculoActual()) return;
+    if (evento.id_vehiculo !== undefined && evento.id_vehiculo !== contexto.actual()) return;
     const tipo = evento.evento;
     if (tipo === "pong") return;
 

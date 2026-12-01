@@ -7,44 +7,53 @@
 
 import { CONFIG } from "../config.js";
 
-const LLAVE = "control-iot:vehiculo";
-const oyentes = new Set();
+export class ContextoVehiculo {
+  static LLAVE = "control-iot:vehiculo";
 
-let actual = leerGuardado();
+  #actual;
+  #oyentes = new Set();
 
-function leerGuardado() {
-  try {
-    const valor = Number.parseInt(localStorage.getItem(LLAVE) || "", 10);
-    return Number.isInteger(valor) && valor > 0 ? valor : CONFIG.VEHICLE_ID_POR_DEFECTO;
-  } catch {
-    return CONFIG.VEHICLE_ID_POR_DEFECTO;
+  constructor() {
+    this.#actual = ContextoVehiculo.#leerGuardado();
   }
-}
 
-/** Id de la unidad seleccionada. */
-export function vehiculoActual() {
-  return actual;
-}
+  /** Id de la unidad seleccionada. */
+  actual() {
+    return this.#actual;
+  }
 
-/** Cambia la unidad. Devuelve true si realmente cambió. */
-export function fijarVehiculo(id, { recordar = true } = {}) {
-  const nuevo = Number(id);
-  if (!Number.isInteger(nuevo) || nuevo < 1) return false;
-  if (recordar) {
+  /** Cambia la unidad. Devuelve true si realmente cambió. */
+  fijar(id, { recordar = true } = {}) {
+    const nuevo = Number(id);
+    if (!Number.isInteger(nuevo) || nuevo < 1) return false;
+    if (recordar) {
+      try {
+        localStorage.setItem(ContextoVehiculo.LLAVE, String(nuevo));
+      } catch {
+        // sin almacenamiento solo dura la visita
+      }
+    }
+    if (nuevo === this.#actual) return false;
+    this.#actual = nuevo;
+    for (const fn of this.#oyentes) fn(nuevo);
+    return true;
+  }
+
+  /** Avisa cada vez que cambia la unidad. */
+  alCambiar(fn) {
+    this.#oyentes.add(fn);
+    return () => this.#oyentes.delete(fn);
+  }
+
+  static #leerGuardado() {
     try {
-      localStorage.setItem(LLAVE, String(nuevo));
+      const valor = Number.parseInt(localStorage.getItem(ContextoVehiculo.LLAVE) || "", 10);
+      return Number.isInteger(valor) && valor > 0 ? valor : CONFIG.VEHICLE_ID_POR_DEFECTO;
     } catch {
-      // sin almacenamiento solo dura la visita
+      return CONFIG.VEHICLE_ID_POR_DEFECTO;
     }
   }
-  if (nuevo === actual) return false;
-  actual = nuevo;
-  for (const fn of oyentes) fn(nuevo);
-  return true;
 }
 
-/** Avisa cada vez que cambia la unidad. */
-export function alCambiarVehiculo(fn) {
-  oyentes.add(fn);
-  return () => oyentes.delete(fn);
-}
+/** Contexto único de la página. */
+export const contexto = new ContextoVehiculo();

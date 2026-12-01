@@ -1,13 +1,13 @@
 // Selector de DEMO, botones Iniciar/Cancelar y avance recibido por WebSocket.
-import { $, crear, nombreLegible } from "../utils/dom.js";
+import { Dom } from "../utils/dom.js";
 
 export function crearPanelDemo(store, controlDemo) {
-  const selector = $("#sel-demo");
-  const botonIniciar = $("#btn-demo-iniciar");
-  const botonCancelar = $("#btn-demo-cancelar");
-  const avance = $("#demo-avance");
-  const barra = $("#demo-barra");
-  const texto = $("#demo-texto");
+  const selector = Dom.$("#sel-demo");
+  const botonIniciar = Dom.$("#btn-demo-iniciar");
+  const botonCancelar = Dom.$("#btn-demo-cancelar");
+  const avance = Dom.$("#demo-avance");
+  const barra = Dom.$("#demo-barra");
+  const texto = Dom.$("#demo-texto");
   let firma = null; // null: construye las opciones la primera vez aunque no haya DEMO
 
   botonIniciar.addEventListener("click", () => {
@@ -20,11 +20,11 @@ export function crearPanelDemo(store, controlDemo) {
     const anterior = selector.value;
     selector.replaceChildren();
     if (demos.length === 0) {
-      selector.append(crear("option", { texto: "No hay DEMO guardadas", atributos: { value: "" } }));
+      selector.append(Dom.crear("option", { texto: "No hay DEMO guardadas", atributos: { value: "" } }));
       return;
     }
     for (const demo of demos) {
-      const opcion = crear("option", { texto: `${demo.nombre} (ID ${demo.id_demo})`, atributos: { value: String(demo.id_demo) } });
+      const opcion = Dom.crear("option", { texto: `${demo.nombre} (ID ${demo.id_demo})`, atributos: { value: String(demo.id_demo) } });
       selector.append(opcion);
     }
     if ([...selector.options].some((o) => o.value === anterior)) selector.value = anterior;
@@ -53,7 +53,7 @@ export function crearPanelDemo(store, controlDemo) {
     let linea;
     if (activa.fase === "solicitada") linea = `Solicitando «${activa.nombre}»…`;
     else if (activa.fase === "aceptada" && !activa.comando) linea = `«${activa.nombre}» aceptada por la API; esperando eventos`;
-    else if (activa.comando) linea = `Paso ${paso} de ${total || "?"}: ${nombreLegible(activa.comando)}`;
+    else if (activa.comando) linea = `Paso ${paso} de ${total || "?"}: ${Dom.nombreLegible(activa.comando)}`;
     else linea = `«${activa.nombre ?? "DEMO"}» en curso`;
     texto.textContent = linea;
   }

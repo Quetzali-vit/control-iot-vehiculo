@@ -2,8 +2,8 @@
 // Reglas: un movimiento a la vez, el último pedido gana, DETENER tiene prioridad
 // y las respuestas tardías no vuelven a activar un movimiento ya detenido.
 import { CONFIG } from "../config.js";
-import { vehiculoActual } from "../estado/contexto.js";
-import { mensajeDeError } from "../utils/errores.js";
+import { contexto } from "../estado/contexto.js";
+import { Errores } from "../utils/errores.js";
 
 /**
  * @param {{
@@ -84,7 +84,7 @@ export function crearCoordinador({ servicios, store, obtenerClave, pedirClave, a
       actualizarRegistro(registro.id, { fase: "aceptado", http: status });
       return { ok: true };
     } catch (error) {
-      const mensaje = mensajeDeError(error);
+      const mensaje = Errores.mensaje(error);
       actualizarRegistro(registro.id, { fase: "error", http: error?.status || null, mensaje });
       if (error?.status === 401 || error?.status === 403) pedirClave(mensaje, error.status === 403);
       else avisar(`${comando.nombre}: ${mensaje}`, "error");
@@ -164,7 +164,7 @@ export function crearCoordinador({ servicios, store, obtenerClave, pedirClave, a
 
   /** Relaciona un evento "movimiento" del WebSocket con la acción que lo produjo. */
   function registrarEventoWs(evento) {
-    if (evento?.evento !== "movimiento" || evento.id_vehiculo !== vehiculoActual()) return;
+    if (evento?.evento !== "movimiento" || evento.id_vehiculo !== contexto.actual()) return;
     const limite = Date.now() - CONFIG.CORRELACION_WS_MS;
     const candidatos = store.get().acciones.filter((r) =>
       !r.ws &&

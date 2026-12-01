@@ -1,20 +1,26 @@
 // Estado de la interfaz en un solo lugar. Los módulos lo leen y se suscriben a cambios.
 
-export function crearStore(inicial) {
-  let estado = { ...inicial };
-  const suscriptores = new Set();
+export class Store {
+  #estado;
+  #suscriptores = new Set();
 
-  return {
-    get: () => estado,
-    set(parcial) {
-      estado = { ...estado, ...parcial };
-      for (const fn of suscriptores) fn(estado);
-    },
-    subscribe(fn) {
-      suscriptores.add(fn);
-      return () => suscriptores.delete(fn);
-    },
-  };
+  constructor(inicial) {
+    this.#estado = { ...inicial };
+  }
+
+  get() {
+    return this.#estado;
+  }
+
+  set(parcial) {
+    this.#estado = { ...this.#estado, ...parcial };
+    for (const fn of this.#suscriptores) fn(this.#estado);
+  }
+
+  subscribe(fn) {
+    this.#suscriptores.add(fn);
+    return () => this.#suscriptores.delete(fn);
+  }
 }
 
 export const ESTADO_INICIAL = Object.freeze({

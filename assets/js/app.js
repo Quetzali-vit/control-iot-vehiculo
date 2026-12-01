@@ -8,10 +8,10 @@
 import { CONFIG } from "./config.js";
 import { servicios } from "./api/servicios.js";
 import { EVENTO_SESION_VENCIDA } from "./api/cliente-http.js";
-import { crearStore, ESTADO_INICIAL } from "./estado/store.js";
+import { Store, ESTADO_INICIAL } from "./estado/store.js";
 import { sesion } from "./estado/sesion.js";
-import { alCambiarVehiculo, fijarVehiculo, vehiculoActual } from "./estado/contexto.js";
-import { crearMonitorSalud } from "./estado/salud.js";
+import { contexto } from "./estado/contexto.js";
+import { MonitorSalud } from "./estado/salud.js";
 import { crearClienteWs } from "./ws/cliente-ws.js";
 import { crearCoordinador } from "./control/comandos.js";
 import { crearControlDemo } from "./control/demo.js";
@@ -28,8 +28,8 @@ import { crearVistaAdmin } from "./ui/admin.js";
 import { crearMisVehiculos } from "./ui/mis-vehiculos.js";
 import { crearEditorDemos } from "./ui/editor-demos.js";
 import { PanelGestos } from "./cv/panel-gestos.js";
-import { $, crear, nombreLegible } from "./utils/dom.js";
-import { mensajeDeError } from "./utils/errores.js";
+import { Dom } from "./utils/dom.js";
+import { Errores } from "./utils/errores.js";
 
 const LLAVE_MOTIVO = "control-iot:motivo";
 
@@ -95,12 +95,12 @@ window.addEventListener(EVENTO_SESION_VENCIDA, () => {
 // =====================================================================
 function iniciarPlataforma(yo) {
   const rol = sesion.rol();
-  $("#acceso").hidden = true;
-  $("#app").hidden = false;
-  $("#nav").hidden = false;
+  Dom.$("#acceso").hidden = true;
+  Dom.$("#app").hidden = false;
+  Dom.$("#nav").hidden = false;
   for (const item of document.querySelectorAll(".nav-item[data-solo]")) item.hidden = item.dataset.solo !== rol;
 
-  const store = crearStore({ ...ESTADO_INICIAL, soloMonitoreo: false });
+  const store = new Store({ ...ESTADO_INICIAL, soloMonitoreo: false });
   const { avisar } = crearMensajes(store);
 
   const deps = {
@@ -116,7 +116,7 @@ function iniciarPlataforma(yo) {
   };
   const coordinador = crearCoordinador(deps);
   const controlDemo = crearControlDemo(deps);
-  const salud = crearMonitorSalud({ servicios, store });
+  const salud = new MonitorSalud({ servicios, store });
   const monitor = crearMonitor({ servicios, store, avisar });
 
   const cuenta = crearCuenta({ avisar, alTerminarPrueba: (motivo) => salirCon(motivo) });
@@ -132,7 +132,7 @@ function iniciarPlataforma(yo) {
       }
     },
     onMensaje: (mensaje) => {
-      if (mensaje.id_vehiculo !== undefined && mensaje.id_vehiculo !== vehiculoActual()) return;
+      if (mensaje.id_vehiculo !== undefined && mensaje.id_vehiculo !== contexto.actual()) return;
       if (mensaje.evento !== "pong") store.set({ ultimoEvento: mensaje });
       coordinador.registrarEventoWs(mensaje);
       controlDemo.onEventoWs(mensaje);
@@ -154,8 +154,8 @@ function iniciarPlataforma(yo) {
 
   // ----- Joysticks -----
   function montarJoystick({ id, base, lectura, mapa, teclas }) {
-    const estado = $(lectura);
-    const joystick = crearJoystick($(base), {
+    const estado = Dom.$(lectura);
+    const joystick = crearJoystick(Dom.$(base), {
       teclas,
       onDireccion: (direccion) => {
         store.set({ activo: id });
@@ -167,7 +167,7 @@ function iniciarPlataforma(yo) {
         coordinador.detener("joystick");
       },
       onCambioVisual: (direccion) => {
-        estado.textContent = direccion ? nombreLegible(mapa[direccion]) : "En el centro";
+        estado.textContent = direccion ? Dom.nombreLegible(mapa[direccion]) : "En el centro";
         estado.dataset.activo = direccion ? "si" : "";
       },
     });
@@ -175,9 +175,9 @@ function iniciarPlataforma(yo) {
     function etiquetar(catalogo) {
       const disponibles = [];
       for (const [direccion, nombre] of Object.entries(mapa)) {
-        const marca = $(`${base} .joy-marca[data-dir="${direccion}"]`);
+        const marca = Dom.$(`${base} .joy-marca[data-dir="${direccion}"]`);
         const comando = catalogo.find((c) => c.nombre === nombre);
-        marca.title = comando ? `${nombreLegible(comando.nombre)} (código ${comando.codigo})` : "Sin comando en el catálogo";
+        marca.title = comando ? `${Dom.nombreLegible(comando.nombre)} (código ${comando.codigo})` : "Sin comando en el catálogo";
         marca.classList.toggle("ausente", !comando);
         if (comando) disponibles.push(direccion);
       }
@@ -200,7 +200,7 @@ function iniciarPlataforma(yo) {
       const libre = s.activo === null || s.activo === id;
       joystick.configurar({ habilitar: s.catalogoListo && !s.demoActiva && libre, disponibles: cambio ? etiquetar(s.catalogo) : undefined });
     }
-    $("#joy-bloqueo").hidden = !s.demoActiva;
+    Dom.$("#joy-bloqueo").hidden = !s.demoActiva;
   });
 
   // ----- DETENER: prioridad absoluta -----
@@ -209,7 +209,7 @@ function iniciarPlataforma(yo) {
     const ahora = Date.now();
     if (ahora - ultimoDetener < 250) return;
     ultimoDetener = ahora;
-    const principal = $("#btn-detener");
+    const principal = Dom.$("#btn-detener");
     principal.classList.add("pulsado");
     setTimeout(() => principal.classList.remove("pulsado"), 300);
     if (store.get().activo !== null) store.set({ activo: null });
@@ -219,7 +219,7 @@ function iniciarPlataforma(yo) {
     }
     coordinador.detener(fuente);
   }
-  $("#btn-detener").addEventListener("click", () => pedirDetener("detener"));
+  Dom.$("#btn-detener").addEventListener("click", () => pedirDetener("detener"));
   for (const boton of document.querySelectorAll("[data-detener]")) boton.addEventListener("click", () => pedirDetener("detener"));
   document.addEventListener("keydown", (evento) => {
     if (evento.key === "Escape" && !evento.repeat && !evento.target.closest?.("input,select,textarea")) pedirDetener("teclado");
@@ -227,7 +227,7 @@ function iniciarPlataforma(yo) {
 
   // ----- Gestos (práctica 5.1): misma sesión, mismo carrito, mismo coordinador -----
   let panelGestos = null;
-  $("#btn-gestos").addEventListener("click", () => {
+  Dom.$("#btn-gestos").addEventListener("click", () => {
     if (!panelGestos) panelGestos = new PanelGestos({ coordinador, store, avisar });
     panelGestos.abrir();
   });
@@ -247,11 +247,11 @@ function iniciarPlataforma(yo) {
   // ----- Vistas de 4.3 -----
   let vistaAdmin = null;
   let misVehiculos = null;
-  const cajaEditorMis = crear("div");
+  const cajaEditorMis = Dom.crear("div");
 
   if (rol === "ADMIN") {
     vistaAdmin = crearVistaAdmin({
-      contenedor: $("#admin-contenedor"), servicios, avisar,
+      contenedor: Dom.$("#admin-contenedor"), servicios, avisar,
       editorEnPestana: (caja) => editor("admin", caja).refrescar(),
       alCambiarInventario: () => cargarOpcionesAdmin(),
       irAControl: (vista) => mostrarVista(vista),
@@ -259,7 +259,7 @@ function iniciarPlataforma(yo) {
   }
   if (rol === "USUARIO") {
     misVehiculos = crearMisVehiculos({
-      contenedor: $("#mis-contenedor"), servicios, avisar, cajaEditor: cajaEditorMis,
+      contenedor: Dom.$("#mis-contenedor"), servicios, avisar, cajaEditor: cajaEditorMis,
       irA: (vista) => mostrarVista(vista),
     });
   }
@@ -287,13 +287,13 @@ function iniciarPlataforma(yo) {
   }
 
   // ----- Estado grande y última acción -----
-  const ultimaAccion = $("#ultima-accion");
-  const estadoGrande = $("#estado-grande");
+  const ultimaAccion = Dom.$("#ultima-accion");
+  const estadoGrande = Dom.$("#estado-grande");
   const ETAPAS = { en_cola: "en cola", solicitado: "solicitado", aceptado: "aceptado por API",
     superado: "superado por DETENER", descartado: "descartado", error: "error" };
   const COMANDOS_FUNCION = new Set(["ENCENDER_APAGAR", "SONIDO", "LUZ"]);
 
-  const chipEnergia = $("#chip-energia");
+  const chipEnergia = Dom.$("#chip-energia");
   store.subscribe((s) => {
     const estado = s.encendido ? "on" : "off";
     if (chipEnergia.dataset.estado === estado) return;
@@ -311,7 +311,7 @@ function iniciarPlataforma(yo) {
       ultimaAccion.dataset.fase = "";
     } else {
       const wsTxt = r.ws ? ", evento WS" : "";
-      ultimaAccion.textContent = `${nombreLegible(r.nombre)} (${r.codigo}): ${ETAPAS[r.fase]}${wsTxt}`;
+      ultimaAccion.textContent = `${Dom.nombreLegible(r.nombre)} (${r.codigo}): ${ETAPAS[r.fase]}${wsTxt}`;
       ultimaAccion.dataset.fase = r.ws ? "evento" : r.fase;
     }
     let texto = "Detenido";
@@ -326,7 +326,7 @@ function iniciarPlataforma(yo) {
     } else if (r && r.nombre !== CONFIG.COMANDO_DETENER && !COMANDOS_FUNCION.has(r.nombre)
                && ["solicitado", "aceptado", "en_cola"].includes(r.fase)
                && edad < CONFIG.MOVIMIENTO_VISUAL_MS) {
-      texto = nombreLegible(r.nombre);
+      texto = Dom.nombreLegible(r.nombre);
       tono = "mueve";
       temporizadorEstado = setTimeout(pintarEstado, CONFIG.MOVIMIENTO_VISUAL_MS - edad + 20);
     }
@@ -344,7 +344,7 @@ function iniciarPlataforma(yo) {
     try {
       unidadesAdmin = (await servicios.unidades()).filter((u) => u.activo);
     } catch (error) {
-      avisar(`Inventario: ${mensajeDeError(error)}`, "error");
+      avisar(`Inventario: ${Errores.mensaje(error)}`, "error");
       return;
     }
     cuenta.fijarOpciones(unidadesAdmin.map((u) => ({
@@ -354,9 +354,9 @@ function iniciarPlataforma(yo) {
         ? (u.soporte_segundos > 0 ? " · vendida · soporte autorizado" : " · vendida (solo monitoreo)")
         : u.estado_comercial === "EXHIBICION" ? " · exhibición" : ""}`,
     })));
-    if (!unidadesAdmin.some((u) => u.id_vehiculo === vehiculoActual())) {
+    if (!unidadesAdmin.some((u) => u.id_vehiculo === contexto.actual())) {
       const preferida = unidadesAdmin.find((u) => !u.id_propietario) || unidadesAdmin[0];
-      if (preferida) fijarVehiculo(preferida.id_vehiculo);
+      if (preferida) contexto.fijar(preferida.id_vehiculo);
     }
     marcarSoloMonitoreo();
   }
@@ -366,7 +366,7 @@ function iniciarPlataforma(yo) {
   let temporizadorSoporte = null;
 
   function marcarSoloMonitoreo() {
-    const u = unidadesAdmin.find((x) => x.id_vehiculo === vehiculoActual());
+    const u = unidadesAdmin.find((x) => x.id_vehiculo === contexto.actual());
     const solo = rol === "ADMIN" && Boolean(u?.id_propietario) && !(u?.soporte_segundos > 0);
     clearTimeout(temporizadorSoporte);
     if (rol === "ADMIN" && u?.id_propietario && u.soporte_segundos > 0) {
@@ -383,8 +383,8 @@ function iniciarPlataforma(yo) {
   async function prepararUnidades() {
     if (rol === "INVITADO") {
       const idPrueba = yo?.id_vehiculo_invitado ?? sesion.get()?.prueba?.id_vehiculo;
-      if (idPrueba) fijarVehiculo(idPrueba, { recordar: false });
-      cuenta.mostrarFijo(`Unidad de exhibición · ID ${vehiculoActual()}`);
+      if (idPrueba) contexto.fijar(idPrueba, { recordar: false });
+      cuenta.mostrarFijo(`Unidad de exhibición · ID ${contexto.actual()}`);
       cuenta.iniciarCuenta(yo?.segundos_restantes ?? 300);
       return true;
     }
@@ -397,11 +397,11 @@ function iniciarPlataforma(yo) {
     try {
       propias = await servicios.misVehiculos();
     } catch (error) {
-      avisar(`Mis vehículos: ${mensajeDeError(error)}`, "error");
+      avisar(`Mis vehículos: ${Errores.mensaje(error)}`, "error");
     }
     cuenta.fijarOpciones(propias.map((u) => ({ id_vehiculo: u.id_vehiculo, nombre: u.nombre, etiqueta: `${u.nombre} · ${u.modelo || "sin modelo"}` })));
     if (propias.length === 0) return false;
-    if (!propias.some((u) => u.id_vehiculo === vehiculoActual())) fijarVehiculo(propias[0].id_vehiculo);
+    if (!propias.some((u) => u.id_vehiculo === contexto.actual())) contexto.fijar(propias[0].id_vehiculo);
     return true;
   }
 
@@ -412,8 +412,8 @@ function iniciarPlataforma(yo) {
 
   async function cargarDatos() {
     const turno = ++cargaVigente;
-    const reintentar = $("#btn-reintentar");
-    const estadoCarga = $("#estado-carga");
+    const reintentar = Dom.$("#btn-reintentar");
+    const estadoCarga = Dom.$("#estado-carga");
     reintentar.hidden = true;
     estadoCarga.textContent = "Cargando vehículo, comandos y DEMO…";
     estadoCarga.hidden = false;
@@ -426,10 +426,10 @@ function iniciarPlataforma(yo) {
     if (vehiculo.status === "fulfilled") {
       const v = vehiculo.value;
       store.set({ vehiculo: v });
-      $("#vehiculo-nombre").textContent = v.nombre;
-      $("#vehiculo-detalle").textContent = [`ID ${v.id_vehiculo}`, v.microcontrolador].filter(Boolean).join(", ");
+      Dom.$("#vehiculo-nombre").textContent = v.nombre;
+      Dom.$("#vehiculo-detalle").textContent = [`ID ${v.id_vehiculo}`, v.microcontrolador].filter(Boolean).join(", ");
     } else {
-      $("#vehiculo-nombre").textContent = `Vehículo ${vehiculoActual()}`;
+      Dom.$("#vehiculo-nombre").textContent = `Vehículo ${contexto.actual()}`;
     }
 
     if (demos.status === "fulfilled") store.set({ demos: demos.value.filter((d) => d.activo !== false) });
@@ -449,7 +449,7 @@ function iniciarPlataforma(yo) {
       controlDemo.sincronizar();
       monitor.sincronizar({ motivo: "carga" });
     } else {
-      estadoCarga.textContent = `No se pudo cargar el catálogo: ${mensajeDeError(comandos.reason)}`;
+      estadoCarga.textContent = `No se pudo cargar el catálogo: ${Errores.mensaje(comandos.reason)}`;
       reintentar.hidden = false;
       monitor.sincronizar({ motivo: "carga" });
     }
@@ -463,10 +463,10 @@ function iniciarPlataforma(yo) {
     }
   }
 
-  $("#btn-reintentar").addEventListener("click", cargarDatos);
+  Dom.$("#btn-reintentar").addEventListener("click", cargarDatos);
 
   // ----- Cambio de unidad: se cancela todo lo de la anterior -----
-  alCambiarVehiculo(() => {
+  contexto.alCambiar(() => {
     store.set({
       vehiculo: null, catalogo: [], catalogoListo: false, demos: [], demoActiva: null,
       activo: null, acciones: [], ultimoEvento: null, encendido: false, sonido: true,
@@ -483,8 +483,8 @@ function iniciarPlataforma(yo) {
   prepararUnidades().then((hay) => {
     if (!hay) {
       store.set({ catalogoListo: false });
-      $("#estado-carga").textContent = rol === "USUARIO" ? "Aún no tienes unidades asignadas" : "No hay unidades registradas";
-      $("#vehiculo-nombre").textContent = rol === "USUARIO" ? "Sin unidades" : "Sin inventario";
+      Dom.$("#estado-carga").textContent = rol === "USUARIO" ? "Aún no tienes unidades asignadas" : "No hay unidades registradas";
+      Dom.$("#vehiculo-nombre").textContent = rol === "USUARIO" ? "Sin unidades" : "Sin inventario";
       if (rol === "USUARIO") mostrarVista("mis");
       if (rol === "ADMIN") mostrarVista("admin");
       return;

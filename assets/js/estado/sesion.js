@@ -9,71 +9,97 @@
 // el token expira o se cierra sesión). Invitados: sessionStorage (la prueba muere
 // con la pestaña).
 
-const LLAVE = "control-iot:sesion";
+export class Sesion {
+  static LLAVE = "control-iot:sesion";
 
-let actual = leer();
-
-function leer() {
-  for (const almacen of [safe(() => sessionStorage), safe(() => localStorage)]) {
-    try {
-      const texto = almacen?.getItem(LLAVE);
-      if (texto) {
-        const datos = JSON.parse(texto);
-        if (datos && typeof datos.token === "string") return datos;
-      }
-    } catch {
-      // almacenamiento bloqueado o dato dañado: se ignora
-    }
-  }
-  return null;
-}
-
-function safe(fn) {
-  try {
-    return fn();
-  } catch {
-    return null;
-  }
-}
-
-function escribir(datos) {
-  for (const almacen of [safe(() => sessionStorage), safe(() => localStorage)]) {
-    try {
-      almacen?.removeItem(LLAVE);
-    } catch {
-      // nada
-    }
-  }
-  if (!datos) return;
-  const almacen = datos.tipo === "invitado" ? safe(() => sessionStorage) : safe(() => localStorage);
-  try {
-    almacen?.setItem(LLAVE, JSON.stringify(datos));
-  } catch {
-    // sin almacenamiento la sesión vive solo en memoria
-  }
-}
-
-export const sesion = {
   /** { token, tipo: "usuario"|"invitado", usuario?: {id_usuario, nombre, correo, rol}, prueba?: {...} } */
-  get: () => actual,
-  token: () => actual?.token || "",
-  rol: () => (actual?.tipo === "invitado" ? "INVITADO" : actual?.usuario?.rol || ""),
-  esInvitado: () => actual?.tipo === "invitado",
-  esAdmin: () => actual?.tipo === "usuario" && actual?.usuario?.rol === "ADMIN",
+  #actual;
+
+  constructor() {
+    this.#actual = Sesion.#leer();
+  }
+
+  get() {
+    return this.#actual;
+  }
+
+  token() {
+    return this.#actual?.token || "";
+  }
+
+  rol() {
+    return this.#actual?.tipo === "invitado" ? "INVITADO" : this.#actual?.usuario?.rol || "";
+  }
+
+  esInvitado() {
+    return this.#actual?.tipo === "invitado";
+  }
+
+  esAdmin() {
+    return this.#actual?.tipo === "usuario" && this.#actual?.usuario?.rol === "ADMIN";
+  }
 
   guardar(datos) {
-    actual = datos;
-    escribir(datos);
-  },
+    this.#actual = datos;
+    Sesion.#escribir(datos);
+  }
 
   actualizarUsuario(usuario) {
-    if (!actual) return;
-    actual = { ...actual, usuario: { ...actual.usuario, ...usuario } };
-    escribir(actual);
-  },
+    if (!this.#actual) return;
+    this.#actual = { ...this.#actual, usuario: { ...this.#actual.usuario, ...usuario } };
+    Sesion.#escribir(this.#actual);
+  }
 
   borrar() {
-    actual = null;
-    escribir(null);
-  },
-};
+    this.#actual = null;
+    Sesion.#escribir(null);
+  }
+
+  // ----- Almacenamiento (puede estar bloqueado: nunca debe romper la página) -----
+  static #seguro(fn) {
+    try {
+      return fn();
+    } catch {
+      return null;
+    }
+  }
+
+  static #almacenes() {
+    return [Sesion.#seguro(() => sessionStorage), Sesion.#seguro(() => localStorage)];
+  }
+
+  static #leer() {
+    for (const almacen of Sesion.#almacenes()) {
+      try {
+        const texto = almacen?.getItem(Sesion.LLAVE);
+        if (texto) {
+          const datos = JSON.parse(texto);
+          if (datos && typeof datos.token === "string") return datos;
+        }
+      } catch {
+        // almacenamiento bloqueado o dato dañado: se ignora
+      }
+    }
+    return null;
+  }
+
+  static #escribir(datos) {
+    for (const almacen of Sesion.#almacenes()) {
+      try {
+        almacen?.removeItem(Sesion.LLAVE);
+      } catch {
+        // nada
+      }
+    }
+    if (!datos) return;
+    const almacen = datos.tipo === "invitado" ? Sesion.#seguro(() => sessionStorage) : Sesion.#seguro(() => localStorage);
+    try {
+      almacen?.setItem(Sesion.LLAVE, JSON.stringify(datos));
+    } catch {
+      // sin almacenamiento la sesión vive solo en memoria
+    }
+  }
+}
+
+/** Sesión única de la página (la usan el cliente HTTP, el WebSocket y la interfaz). */
+export const sesion = new Sesion();

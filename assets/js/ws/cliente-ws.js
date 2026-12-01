@@ -6,7 +6,7 @@
 // comprueba que esa persona tenga acceso a ESA unidad. Al cambiar de unidad se
 // cierra la suscripción anterior antes de abrir la nueva: nunca hay dos a la vez.
 import { CONFIG, RUTAS } from "../config.js";
-import { vehiculoActual } from "../estado/contexto.js";
+import { contexto } from "../estado/contexto.js";
 import { sesion } from "../estado/sesion.js";
 
 // Códigos de cierre que manda la API (ver app/routers/websocket.py)
@@ -23,9 +23,9 @@ const CIERRE_NO_EXISTE = 4404;
  */
 export function crearClienteWs({ onEstado, onMensaje, onSinSesion }) {
   const construirUrl = () =>
-    `${CONFIG.WS_BASE_URL}${RUTAS.websocket(vehiculoActual())}?token=${encodeURIComponent(sesion.token())}`;
+    `${CONFIG.WS_BASE_URL}${RUTAS.websocket(contexto.actual())}?token=${encodeURIComponent(sesion.token())}`;
   // Para mostrar en pantalla, sin el token
-  const urlVisible = () => CONFIG.WS_BASE_URL + RUTAS.websocket(vehiculoActual());
+  const urlVisible = () => CONFIG.WS_BASE_URL + RUTAS.websocket(contexto.actual());
 
   let socket = null;
   let intentos = 0;

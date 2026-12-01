@@ -1,5 +1,5 @@
 // Mensajes de acción: aviso breve, última acción, registro y último evento WebSocket.
-import { $, crear, hora, nombreLegible } from "../utils/dom.js";
+import { Dom } from "../utils/dom.js";
 
 const FASES = {
   en_cola: "En cola",
@@ -13,10 +13,10 @@ const FASES = {
 const FUENTES = { joystick: "joystick", boton: "botón", detener: "botón DETENER", teclado: "teclado", respaldo: "respaldo automático" };
 
 export function crearMensajes(store) {
-  const aviso = $("#aviso");
-  const lista = $("#registro");
-  const vacio = $("#registro-vacio");
-  const ultimoEvento = $("#ultimo-evento");
+  const aviso = Dom.$("#aviso");
+  const lista = Dom.$("#registro");
+  const vacio = Dom.$("#registro-vacio");
+  const ultimoEvento = Dom.$("#ultimo-evento");
   let temporizadorAviso = null;
 
   function avisar(mensaje, tipo = "aviso") {
@@ -28,17 +28,17 @@ export function crearMensajes(store) {
   }
 
   function filaAccion(r) {
-    const etapas = crear("span", { clase: "registro-etapas" });
-    etapas.append(crear("span", { clase: `etapa etapa-${r.fase}`, texto: r.http ? `${FASES[r.fase]} (${r.http})` : FASES[r.fase] }));
-    if (r.ws) etapas.append(crear("span", { clase: "etapa etapa-ws", texto: `Evento WS ${hora(r.wsHora)}` }));
-    return crear("li", { clase: "registro-fila", atributos: { "data-fase": r.fase } }, [
-      crear("span", { clase: "registro-comando" }, [
-        crear("span", { texto: nombreLegible(r.nombre) }),
-        crear("span", { clase: "registro-codigo", texto: String(r.codigo), atributos: { title: "Código" } }),
+    const etapas = Dom.crear("span", { clase: "registro-etapas" });
+    etapas.append(Dom.crear("span", { clase: `etapa etapa-${r.fase}`, texto: r.http ? `${FASES[r.fase]} (${r.http})` : FASES[r.fase] }));
+    if (r.ws) etapas.append(Dom.crear("span", { clase: "etapa etapa-ws", texto: `Evento WS ${Dom.hora(r.wsHora)}` }));
+    return Dom.crear("li", { clase: "registro-fila", atributos: { "data-fase": r.fase } }, [
+      Dom.crear("span", { clase: "registro-comando" }, [
+        Dom.crear("span", { texto: Dom.nombreLegible(r.nombre) }),
+        Dom.crear("span", { clase: "registro-codigo", texto: String(r.codigo), atributos: { title: "Código" } }),
       ]),
-      crear("span", { clase: "registro-meta", texto: `${hora(r.hora)}, desde ${FUENTES[r.fuente] ?? r.fuente}` }),
+      Dom.crear("span", { clase: "registro-meta", texto: `${Dom.hora(r.hora)}, desde ${FUENTES[r.fuente] ?? r.fuente}` }),
       etapas,
-      ...(r.mensaje ? [crear("span", { clase: "registro-error", texto: r.mensaje })] : []),
+      ...(r.mensaje ? [Dom.crear("span", { clase: "registro-error", texto: r.mensaje })] : []),
     ]);
   }
 
@@ -57,7 +57,7 @@ export function crearMensajes(store) {
     } else {
       const comando = ev.comando ? ` ${ev.comando} (código ${ev.codigo})` : "";
       ultimoEvento.textContent =
-        `Último evento WS: «${ev.evento}»${comando}, vehículo ${ev.id_vehiculo}, ${hora(ev.timestamp)}`;
+        `Último evento WS: «${ev.evento}»${comando}, vehículo ${ev.id_vehiculo}, ${Dom.hora(ev.timestamp)}`;
     }
   }
 

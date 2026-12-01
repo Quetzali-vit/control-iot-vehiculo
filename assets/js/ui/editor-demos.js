@@ -7,10 +7,10 @@
 // lo descarta. El servidor vuelve a validar todo (dueño, comandos de ESA unidad
 // y límites), así que el editor solo evita errores obvios.
 import { CONFIG } from "../config.js";
-import { vehiculoActual } from "../estado/contexto.js";
+import { contexto } from "../estado/contexto.js";
 import { sesion } from "../estado/sesion.js";
-import { crear, icono, nombreLegible } from "../utils/dom.js";
-import { mensajeDeError } from "../utils/errores.js";
+import { Dom } from "../utils/dom.js";
+import { Errores } from "../utils/errores.js";
 
 /** ¿Puede esta sesión modificar esa demo? (el servidor lo vuelve a decidir)
  *  Admin: cualquier demo de los carritos que gestiona (fábrica o del cliente).
@@ -29,12 +29,12 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
   let cargando = false;
   let unidadCargada = null;
 
-  const raiz = crear("div", { clase: "editor" });
+  const raiz = Dom.crear("div", { clase: "editor" });
   contenedor.replaceChildren(raiz);
 
   // =================================================================
   async function refrescar() {
-    const id = vehiculoActual();
+    const id = contexto.actual();
     cargando = true;
     pintar();
     try {
@@ -48,7 +48,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
       }
     } catch (error) {
       demos = [];
-      avisar(`Demos: ${mensajeDeError(error)}`, "error");
+      avisar(`Demos: ${Errores.mensaje(error)}`, "error");
     } finally {
       cargando = false;
       pintar();
@@ -63,7 +63,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
     } catch (error) {
       originales = [];
       borrador = [];
-      if (!silencioso) avisar(`No se pudieron leer los pasos: ${mensajeDeError(error)}`, "error");
+      if (!silencioso) avisar(`No se pudieron leer los pasos: ${Errores.mensaje(error)}`, "error");
     }
     pintar();
   }
@@ -81,14 +81,14 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
   // =================================================================
   async function crearDemo(nombre, descripcion) {
     try {
-      const { id_demo } = await servicios.crearDemo(vehiculoActual(), nombre, descripcion);
+      const { id_demo } = await servicios.crearDemo(contexto.actual(), nombre, descripcion);
       avisar(`DEMO «${nombre}» creada. Agrega sus pasos.`, "ok");
       await refrescar();
       const nueva = demos.find((d) => d.id_demo === id_demo);
       if (nueva) await abrir(nueva);
       alCambiar?.();
     } catch (error) {
-      avisar(`Crear DEMO: ${mensajeDeError(error)}`, "error");
+      avisar(`Crear DEMO: ${Errores.mensaje(error)}`, "error");
     }
   }
 
@@ -112,7 +112,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
       await refrescar(); // vuelve a leer la lista (con su conteo de pasos) y reabre la demo
       alCambiar?.();
     } catch (error) {
-      avisar(`Guardar DEMO: ${mensajeDeError(error)}. Se recargó lo que quedó guardado.`, "error");
+      avisar(`Guardar DEMO: ${Errores.mensaje(error)}. Se recargó lo que quedó guardado.`, "error");
       await abrir(seleccion, { silencioso: true });
     }
   }
@@ -127,7 +127,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
       await refrescar();
       alCambiar?.();
     } catch (error) {
-      avisar(`Eliminar DEMO: ${mensajeDeError(error)}`, "error");
+      avisar(`Eliminar DEMO: ${Errores.mensaje(error)}`, "error");
     }
   }
 
@@ -153,18 +153,18 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
     const partes = [];
 
     // ----- Encabezado y creación -----
-    const titulo = crear("div", { clase: "editor-cabeza" }, [
-      crear("h3", { texto: "Demos de la unidad" }),
-      crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [icono("bi-arrow-clockwise"), crear("span", { texto: "Actualizar" })]),
+    const titulo = Dom.crear("div", { clase: "editor-cabeza" }, [
+      Dom.crear("h3", { texto: "Demos de la unidad" }),
+      Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-arrow-clockwise"), Dom.crear("span", { texto: "Actualizar" })]),
     ]);
     titulo.querySelector("button").addEventListener("click", refrescar);
     partes.push(titulo);
 
     if (!sesion.esInvitado()) {
-      const nombre = crear("input", { clase: "form-control", atributos: { placeholder: "Nombre de la nueva demo", maxlength: "80", "aria-label": "Nombre de la nueva demo" } });
-      const desc = crear("input", { clase: "form-control", atributos: { placeholder: "Descripción (opcional)", maxlength: "255", "aria-label": "Descripción" } });
-      const crearBtn = crear("button", { clase: "btn-prim", atributos: { type: "submit" } }, [icono("bi-plus-lg"), crear("span", { texto: "Nueva demo" })]);
-      const form = crear("form", { clase: "editor-nueva" }, [nombre, desc, crearBtn]);
+      const nombre = Dom.crear("input", { clase: "form-control", atributos: { placeholder: "Nombre de la nueva demo", maxlength: "80", "aria-label": "Nombre de la nueva demo" } });
+      const desc = Dom.crear("input", { clase: "form-control", atributos: { placeholder: "Descripción (opcional)", maxlength: "255", "aria-label": "Descripción" } });
+      const crearBtn = Dom.crear("button", { clase: "btn-prim", atributos: { type: "submit" } }, [Dom.icono("bi-plus-lg"), Dom.crear("span", { texto: "Nueva demo" })]);
+      const form = Dom.crear("form", { clase: "editor-nueva" }, [nombre, desc, crearBtn]);
       form.addEventListener("submit", (e) => {
         e.preventDefault();
         if (!nombre.value.trim()) {
@@ -174,25 +174,25 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
         crearDemo(nombre.value.trim(), desc.value.trim());
       });
       partes.push(form);
-      partes.push(crear("p", { clase: "nota-suave", texto: sesion.esAdmin()
+      partes.push(Dom.crear("p", { clase: "nota-suave", texto: sesion.esAdmin()
         ? "En un carrito libre la demo es de fábrica (la ven todos); en uno vendido es privada del cliente."
         : "Las demos que crees son privadas: solo tú las ves y las editas. Las de fábrica puedes ejecutarlas, no modificarlas." }));
     }
 
     // ----- Lista de demos -----
     if (cargando && demos.length === 0) {
-      partes.push(crear("p", { clase: "vacio", texto: "Cargando demos…" }));
+      partes.push(Dom.crear("p", { clase: "vacio", texto: "Cargando demos…" }));
     } else if (demos.length === 0) {
-      partes.push(crear("p", { clase: "vacio", texto: "Esta unidad todavía no tiene demos." }));
+      partes.push(Dom.crear("p", { clase: "vacio", texto: "Esta unidad todavía no tiene demos." }));
     } else {
-      const lista = crear("ul", { clase: "demo-lista" }, demos.map((d) => {
-        const boton = crear("button", { clase: "demo-item", atributos: { type: "button", "aria-pressed": String(seleccion?.id_demo === d.id_demo) } }, [
-          crear("span", { clase: "demo-item-nombre", texto: d.nombre }),
-          crear("span", { clase: `insignia insignia-${(d.tipo || "FABRICA").toLowerCase()}`, texto: d.tipo === "PRIVADA" ? "Privada" : "Fábrica" }),
-          crear("span", { clase: "demo-item-pasos", texto: `${d.total_movimientos ?? "?"} pasos` }),
+      const lista = Dom.crear("ul", { clase: "demo-lista" }, demos.map((d) => {
+        const boton = Dom.crear("button", { clase: "demo-item", atributos: { type: "button", "aria-pressed": String(seleccion?.id_demo === d.id_demo) } }, [
+          Dom.crear("span", { clase: "demo-item-nombre", texto: d.nombre }),
+          Dom.crear("span", { clase: `insignia insignia-${(d.tipo || "FABRICA").toLowerCase()}`, texto: d.tipo === "PRIVADA" ? "Privada" : "Fábrica" }),
+          Dom.crear("span", { clase: "demo-item-pasos", texto: `${d.total_movimientos ?? "?"} pasos` }),
         ]);
         boton.addEventListener("click", () => abrir(d));
-        return crear("li", {}, [boton]);
+        return Dom.crear("li", {}, [boton]);
       }));
       partes.push(lista);
     }
@@ -208,8 +208,8 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
     const total = borrador.reduce((s, p) => s + (Number(p.duracion_ms) || 0) + (Number(p.pausa_ms) || 0), 0);
 
     const filas = borrador.map((p, i) => {
-      const comando = crear("select", { clase: "form-select", atributos: { "aria-label": `Comando del paso ${i + 1}` } },
-        comandos.map((c) => crear("option", { texto: `${nombreLegible(c.nombre)} (${c.codigo})`, atributos: { value: String(c.id_comando) } })));
+      const comando = Dom.crear("select", { clase: "form-select", atributos: { "aria-label": `Comando del paso ${i + 1}` } },
+        comandos.map((c) => Dom.crear("option", { texto: `${Dom.nombreLegible(c.nombre)} (${c.codigo})`, atributos: { value: String(c.id_comando) } })));
       comando.value = String(p.id_comando);
       comando.disabled = !puede;
       comando.addEventListener("change", () => { p.id_comando = Number(comando.value); pintar(); });
@@ -219,36 +219,36 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
       const pausa = numero(p.pausa_ms, 0, CONFIG.DEMO_PAUSA_MAX_MS, `Pausa del paso ${i + 1} en ms`, !puede,
         (v) => { p.pausa_ms = v; pintar(); });
 
-      const acciones = crear("div", { clase: "paso-acciones" }, [
+      const acciones = Dom.crear("div", { clase: "paso-acciones" }, [
         boton("bi-arrow-up", `Subir paso ${i + 1}`, i === 0 || !puede, () => mover(i, -1)),
         boton("bi-arrow-down", `Bajar paso ${i + 1}`, i === borrador.length - 1 || !puede, () => mover(i, 1)),
         boton("bi-x-lg", `Quitar paso ${i + 1}`, !puede, () => { borrador.splice(i, 1); pintar(); }, "peligro"),
       ]);
-      return crear("tr", {}, [
-        crear("td", { clase: "mon-num", texto: String(i + 1) }),
-        crear("td", {}, [comando]),
-        crear("td", {}, [dur]),
-        crear("td", {}, [pausa]),
-        crear("td", {}, [acciones]),
+      return Dom.crear("tr", {}, [
+        Dom.crear("td", { clase: "mon-num", texto: String(i + 1) }),
+        Dom.crear("td", {}, [comando]),
+        Dom.crear("td", {}, [dur]),
+        Dom.crear("td", {}, [pausa]),
+        Dom.crear("td", {}, [acciones]),
       ]);
     });
 
-    const tabla = crear("div", { clase: "tabla-caja" }, [
-      crear("table", { clase: "tabla" }, [
-        crear("caption", { clase: "visually-hidden", texto: `Pasos de la demo ${seleccion.nombre}` }),
-        crear("thead", {}, [crear("tr", {}, [
-          crear("th", { texto: "#", atributos: { scope: "col" } }),
-          crear("th", { texto: "Comando", atributos: { scope: "col" } }),
-          crear("th", { texto: "Duración (ms)", atributos: { scope: "col" } }),
-          crear("th", { texto: "Pausa (ms)", atributos: { scope: "col" } }),
-          crear("th", { texto: "Orden", atributos: { scope: "col" } }),
+    const tabla = Dom.crear("div", { clase: "tabla-caja" }, [
+      Dom.crear("table", { clase: "tabla" }, [
+        Dom.crear("caption", { clase: "visually-hidden", texto: `Pasos de la demo ${seleccion.nombre}` }),
+        Dom.crear("thead", {}, [Dom.crear("tr", {}, [
+          Dom.crear("th", { texto: "#", atributos: { scope: "col" } }),
+          Dom.crear("th", { texto: "Comando", atributos: { scope: "col" } }),
+          Dom.crear("th", { texto: "Duración (ms)", atributos: { scope: "col" } }),
+          Dom.crear("th", { texto: "Pausa (ms)", atributos: { scope: "col" } }),
+          Dom.crear("th", { texto: "Orden", atributos: { scope: "col" } }),
         ])]),
-        crear("tbody", {}, filas),
+        Dom.crear("tbody", {}, filas),
       ]),
-      ...(borrador.length === 0 ? [crear("p", { clase: "vacio", texto: "Sin pasos todavía." })] : []),
+      ...(borrador.length === 0 ? [Dom.crear("p", { clase: "vacio", texto: "Sin pasos todavía." })] : []),
     ]);
 
-    const agregar = crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [icono("bi-plus-lg"), crear("span", { texto: "Agregar paso" })]);
+    const agregar = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-plus-lg"), Dom.crear("span", { texto: "Agregar paso" })]);
     agregar.disabled = !puede || borrador.length >= CONFIG.DEMO_MAX_PASOS || comandos.length === 0;
     agregar.addEventListener("click", () => {
       const base = comandos.find((c) => c.nombre === "AVANZAR") || comandos[0];
@@ -256,36 +256,36 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
       pintar();
     });
 
-    const guardarBtn = crear("button", { clase: "btn-prim", atributos: { type: "button" } }, [icono("bi-cloud-check"), crear("span", { texto: "Guardar" })]);
+    const guardarBtn = Dom.crear("button", { clase: "btn-prim", atributos: { type: "button" } }, [Dom.icono("bi-cloud-check"), Dom.crear("span", { texto: "Guardar" })]);
     guardarBtn.disabled = !puede || !cambiado();
     guardarBtn.addEventListener("click", guardar);
 
-    const cancelarBtn = crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [icono("bi-arrow-counterclockwise"), crear("span", { texto: "Cancelar cambios" })]);
+    const cancelarBtn = Dom.crear("button", { clase: "btn-sec", atributos: { type: "button" } }, [Dom.icono("bi-arrow-counterclockwise"), Dom.crear("span", { texto: "Cancelar cambios" })]);
     cancelarBtn.disabled = !cambiado();
     cancelarBtn.addEventListener("click", () => abrir(seleccion));
 
-    const ejecutar = crear("button", { clase: "btn-prim btn-ejecutar", atributos: { type: "button" } }, [icono("bi-play-fill"), crear("span", { texto: "Ejecutar en CONTROL" })]);
+    const ejecutar = Dom.crear("button", { clase: "btn-prim btn-ejecutar", atributos: { type: "button" } }, [Dom.icono("bi-play-fill"), Dom.crear("span", { texto: "Ejecutar en CONTROL" })]);
     ejecutar.disabled = cambiado() || borrador.length === 0 || Boolean(store.get().demoActiva) || sesion.esInvitado();
     ejecutar.addEventListener("click", () => controlDemo.iniciar(seleccion.id_demo));
 
-    const eliminar = crear("button", { clase: "btn-sec peligro", atributos: { type: "button" } }, [icono("bi-trash"), crear("span", { texto: "Eliminar demo" })]);
+    const eliminar = Dom.crear("button", { clase: "btn-sec peligro", atributos: { type: "button" } }, [Dom.icono("bi-trash"), Dom.crear("span", { texto: "Eliminar demo" })]);
     eliminar.hidden = !puede;
     eliminar.addEventListener("click", eliminarDemo);
 
-    return crear("section", { clase: "editor-demo", atributos: { "aria-label": `Demo ${seleccion.nombre}` } }, [
-      crear("div", { clase: "editor-demo-cabeza" }, [
-        crear("h4", { texto: seleccion.nombre }),
-        crear("span", { clase: `insignia insignia-${(seleccion.tipo || "FABRICA").toLowerCase()}`, texto: seleccion.tipo === "PRIVADA" ? "Privada" : "Fábrica" }),
+    return Dom.crear("section", { clase: "editor-demo", atributos: { "aria-label": `Demo ${seleccion.nombre}` } }, [
+      Dom.crear("div", { clase: "editor-demo-cabeza" }, [
+        Dom.crear("h4", { texto: seleccion.nombre }),
+        Dom.crear("span", { clase: `insignia insignia-${(seleccion.tipo || "FABRICA").toLowerCase()}`, texto: seleccion.tipo === "PRIVADA" ? "Privada" : "Fábrica" }),
       ]),
-      ...(seleccion.descripcion ? [crear("p", { clase: "nota-suave", texto: seleccion.descripcion })] : []),
-      ...(!puede ? [crear("p", { clase: "nota-suave", texto: "Es una demo de fábrica: puedes ejecutarla, pero no modificarla." })] : []),
+      ...(seleccion.descripcion ? [Dom.crear("p", { clase: "nota-suave", texto: seleccion.descripcion })] : []),
+      ...(!puede ? [Dom.crear("p", { clase: "nota-suave", texto: "Es una demo de fábrica: puedes ejecutarla, pero no modificarla." })] : []),
       tabla,
-      crear("p", { clase: "editor-total" }, [
-        icono("bi-stopwatch"),
-        crear("span", { texto: `Duración total: ${(total / 1000).toFixed(1)} s · ${borrador.length} paso(s)` }),
-        ...(cambiado() ? [crear("strong", { clase: "sin-guardar", texto: " · Cambios sin guardar" })] : []),
+      Dom.crear("p", { clase: "editor-total" }, [
+        Dom.icono("bi-stopwatch"),
+        Dom.crear("span", { texto: `Duración total: ${(total / 1000).toFixed(1)} s · ${borrador.length} paso(s)` }),
+        ...(cambiado() ? [Dom.crear("strong", { clase: "sin-guardar", texto: " · Cambios sin guardar" })] : []),
       ]),
-      crear("div", { clase: "editor-botones" }, [agregar, cancelarBtn, guardarBtn, ejecutar, eliminar]),
+      Dom.crear("div", { clase: "editor-botones" }, [agregar, cancelarBtn, guardarBtn, ejecutar, eliminar]),
     ]);
   }
 
@@ -297,7 +297,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
   }
 
   function numero(valor, min, max, etiqueta, deshabilitado, alCambiar) {
-    const entrada = crear("input", { clase: "form-control", atributos: {
+    const entrada = Dom.crear("input", { clase: "form-control", atributos: {
       type: "number", inputmode: "numeric", min: String(min), max: String(max), step: "100", "aria-label": etiqueta,
     } });
     entrada.value = String(valor);
@@ -310,7 +310,7 @@ export function crearEditorDemos({ contenedor, servicios, store, controlDemo, av
   }
 
   function boton(nombreIcono, etiqueta, deshabilitado, accion, extra = "") {
-    const b = crear("button", { clase: `btn-icono ${extra}`, atributos: { type: "button", "aria-label": etiqueta, title: etiqueta } }, [icono(nombreIcono)]);
+    const b = Dom.crear("button", { clase: `btn-icono ${extra}`, atributos: { type: "button", "aria-label": etiqueta, title: etiqueta } }, [Dom.icono(nombreIcono)]);
     b.disabled = deshabilitado;
     b.addEventListener("click", accion);
     return b;

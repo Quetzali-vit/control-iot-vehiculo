@@ -1,7 +1,7 @@
 // Botones del control para los comandos del catálogo que no maneja ningún joystick.
 // Todos llaman al mismo coordinador que los joysticks.
 import { CONFIG } from "../config.js";
-import { $, crear, icono, nombreLegible } from "../utils/dom.js";
+import { Dom } from "../utils/dom.js";
 
 // Iconos; un comando desconocido usa uno genérico
 const ICONOS = {
@@ -42,8 +42,8 @@ const NOMBRES_JOYSTICK = new Set([
 ]);
 
 export function crearBotones(store, coordinador) {
-  const contenedor = $("#botones");
-  const vacio = $("#botones-vacio");
+  const contenedor = Dom.$("#botones");
+  const vacio = Dom.$("#botones-vacio");
   let firma = "";
   let temporizadorLiberar = null;
 
@@ -98,16 +98,16 @@ export function crearBotones(store, coordinador) {
   }
 
   function crearBoton(comando) {
-    const boton = crear("button", { clase: "boton-comando boton-redondo", atributos: { type: "button" } }, [
-      crear("span", { clase: "redondo-codigo", texto: String(comando.codigo), atributos: { "aria-hidden": "true" } }),
-      crear("span", { clase: "redondo-cuerpo" }, [icono(ICONOS[comando.nombre] ?? "bi-record-circle")]),
-      crear("span", { clase: "redondo-texto visually-hidden", texto: ETIQUETAS[comando.nombre] ?? nombreLegible(comando.nombre) }),
+    const boton = Dom.crear("button", { clase: "boton-comando boton-redondo", atributos: { type: "button" } }, [
+      Dom.crear("span", { clase: "redondo-codigo", texto: String(comando.codigo), atributos: { "aria-hidden": "true" } }),
+      Dom.crear("span", { clase: "redondo-cuerpo" }, [Dom.icono(ICONOS[comando.nombre] ?? "bi-record-circle")]),
+      Dom.crear("span", { clase: "redondo-texto visually-hidden", texto: ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre) }),
     ]);
     boton.dataset.codigo = String(comando.codigo);
     boton.dataset.tono = TONOS[comando.nombre] ?? "violeta";
     if (comando.nombre === NOMBRE_POTENCIA) boton.dataset.potencia = store.get().encendido ? "on" : "off";
     if (comando.nombre === NOMBRE_SONIDO) boton.dataset.sonido = "off";
-    const nombre = ETIQUETAS[comando.nombre] ?? nombreLegible(comando.nombre);
+    const nombre = ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre);
     boton.title = `${nombre} (código ${comando.codigo})`;
     let ultimoToque = 0;
     boton.addEventListener("click", () => {
