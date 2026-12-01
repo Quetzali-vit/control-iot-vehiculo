@@ -12,10 +12,10 @@ import { Store, ESTADO_INICIAL } from "./estado/store.js";
 import { sesion } from "./estado/sesion.js";
 import { contexto } from "./estado/contexto.js";
 import { MonitorSalud } from "./estado/salud.js";
-import { crearClienteWs } from "./ws/cliente-ws.js";
-import { crearCoordinador } from "./control/comandos.js";
-import { crearControlDemo } from "./control/demo.js";
-import { crearJoystick, TECLAS_TRACCION, TECLAS_BRAZO } from "./control/joystick.js";
+import { ClienteWs } from "./ws/cliente-ws.js";
+import { CoordinadorComandos } from "./control/comandos.js";
+import { ControlDemo } from "./control/demo.js";
+import { Joystick, TECLAS_TRACCION, TECLAS_BRAZO } from "./control/joystick.js";
 import { crearMonitor } from "./monitoreo/monitor.js";
 import { crearIndicadores } from "./ui/indicadores.js";
 import { crearVistaMonitoreo } from "./ui/monitoreo.js";
@@ -114,15 +114,15 @@ function iniciarPlataforma(yo) {
     },
     avisar,
   };
-  const coordinador = crearCoordinador(deps);
-  const controlDemo = crearControlDemo(deps);
+  const coordinador = new CoordinadorComandos(deps);
+  const controlDemo = new ControlDemo(deps);
   const salud = new MonitorSalud({ servicios, store });
   const monitor = crearMonitor({ servicios, store, avisar });
 
   const cuenta = crearCuenta({ avisar, alTerminarPrueba: (motivo) => salirCon(motivo) });
 
   // ----- WebSocket del navegador (uno solo, compartido por todas las vistas) -----
-  const ws = crearClienteWs({
+  const ws = new ClienteWs({
     onEstado: (estado, detalle = "") => {
       const anterior = store.get().ws;
       store.set({ ws: estado, wsDetalle: detalle });
@@ -155,7 +155,7 @@ function iniciarPlataforma(yo) {
   // ----- Joysticks -----
   function montarJoystick({ id, base, lectura, mapa, teclas }) {
     const estado = Dom.$(lectura);
-    const joystick = crearJoystick(Dom.$(base), {
+    const joystick = new Joystick(Dom.$(base), {
       teclas,
       onDireccion: (direccion) => {
         store.set({ activo: id });

@@ -3,97 +3,104 @@
 import { contexto } from "../estado/contexto.js";
 import { Errores } from "../utils/errores.js";
 
-export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, avisar }) {
-  let iniciando = false;
-  let cancelando = false;
+export class ControlDemo {
+  #servicios;
+  #store;
+  #obtenerClave;
+  #pedirClave;
+  #avisar;
+  #iniciando = false;
+  #cancelando = false;
 
-  function manejarErrorClave(error, mensaje) {
-    if (error?.status === 401 || error?.status === 403) {
-      pedirClave(mensaje, error.status === 403);
-      return true;
-    }
-    return false;
+  constructor({ servicios, store, obtenerClave, pedirClave, avisar }) {
+    this.#servicios = servicios;
+    this.#store = store;
+    this.#obtenerClave = obtenerClave;
+    this.#pedirClave = pedirClave;
+    this.#avisar = avisar;
   }
 
-  async function sincronizar() {
+  async sincronizar() {
     try {
-      const datos = await servicios.demoEnEjecucion();
-      const actual = store.get().demoActiva;
+      const datos = await this.#servicios.demoEnEjecucion();
+      const actual = this.#store.get().demoActiva;
       if (datos?.en_ejecucion) {
         if (!actual || actual.id !== datos.id_demo) {
-          store.set({ demoActiva: { id: datos.id_demo, nombre: datos.demo, paso: null, total: null,
+          this.#store.set({ demoActiva: { id: datos.id_demo, nombre: datos.demo, paso: null, total: null,
             comando: null, fase: "en_curso" } });
         }
       } else if (actual && actual.fase !== "solicitada") {
-        store.set({ demoActiva: null });
+        this.#store.set({ demoActiva: null });
       }
     } catch {
       // Si la consulta falla, se conserva lo que indique el WebSocket
     }
   }
 
-  async function iniciar(idDemo) {
+  async iniciar(idDemo) {
+    const store = this.#store;
     const { demoActiva, demos } = store.get();
-    if (demoActiva || iniciando) {
-      avisar("Ya hay una DEMO en curso. Espera a que termine o cancélala.", "aviso");
+    if (demoActiva || this.#iniciando) {
+      this.#avisar("Ya hay una DEMO en curso. Espera a que termine o cancélala.", "aviso");
       return;
     }
     const demo = demos.find((d) => d.id_demo === idDemo);
     if (!demo) {
-      avisar("Elige una DEMO de la lista.", "aviso");
+      this.#avisar("Elige una DEMO de la lista.", "aviso");
       return;
     }
-    const clave = obtenerClave();
+    const clave = this.#obtenerClave();
     if (!clave) {
-      pedirClave("Inicia sesión para ejecutar la DEMO.");
+      this.#pedirClave("Inicia sesión para ejecutar la DEMO.");
       return;
     }
 
-    iniciando = true;
+    this.#iniciando = true;
     store.set({ demoActiva: { id: idDemo, nombre: demo.nombre, paso: 0, total: null, comando: null, fase: "solicitada" } });
     try {
-      const { status, datos } = await servicios.iniciarDemo(idDemo, clave);
+      const { status, datos } = await this.#servicios.iniciarDemo(idDemo, clave);
       const actual = store.get().demoActiva;
       if (actual?.id === idDemo && actual.fase === "solicitada") {
         store.set({ demoActiva: { ...actual, total: datos?.total_movimientos ?? null, fase: "aceptada" } });
       }
-      avisar(`DEMO «${demo.nombre}» aceptada por la API (${status}). Sigue el avance por WebSocket.`, "ok");
+      this.#avisar(`DEMO «${demo.nombre}» aceptada por la API (${status}). Sigue el avance por WebSocket.`, "ok");
     } catch (error) {
       if (store.get().demoActiva?.fase === "solicitada") store.set({ demoActiva: null });
       const mensaje = Errores.mensaje(error);
-      if (!manejarErrorClave(error, mensaje)) avisar(`DEMO: ${mensaje}`, "error");
-      if (error?.status === 409) sincronizar();
+      if (!this.#manejarErrorClave(error, mensaje)) this.#avisar(`DEMO: ${mensaje}`, "error");
+      if (error?.status === 409) this.sincronizar();
     } finally {
-      iniciando = false;
+      this.#iniciando = false;
     }
   }
 
-  async function cancelar() {
-    if (!store.get().demoActiva || cancelando) return;
-    const clave = obtenerClave();
+  async cancelar() {
+    if (!this.#store.get().demoActiva || this.#cancelando) return;
+    const clave = this.#obtenerClave();
     if (!clave) {
-      pedirClave("Inicia sesión para cancelar la DEMO.");
+      this.#pedirClave("Inicia sesión para cancelar la DEMO.");
       return;
     }
-    cancelando = true;
+    this.#cancelando = true;
     try {
-      const { datos } = await servicios.cancelarDemo(clave);
-      avisar(datos?.mensaje || "Cancelación aceptada por la API.", "ok");
+      const { datos } = await this.#servicios.cancelarDemo(clave);
+      this.#avisar(datos?.mensaje || "Cancelación aceptada por la API.", "ok");
     } catch (error) {
       const mensaje = Errores.mensaje(error);
       if (error?.status === 404) {
-        store.set({ demoActiva: null });
-        avisar("No había una DEMO en curso.", "aviso");
-      } else if (!manejarErrorClave(error, mensaje)) {
-        avisar(`Cancelar DEMO: ${mensaje}`, "error");
+        this.#store.set({ demoActiva: null });
+        this.#avisar("No había una DEMO en curso.", "aviso");
+      } else if (!this.#manejarErrorClave(error, mensaje)) {
+        this.#avisar(`Cancelar DEMO: ${mensaje}`, "error");
       }
     } finally {
-      cancelando = false;
+      this.#cancelando = false;
     }
   }
 
-  function onEventoWs(evento) {
+  onEventoWs(evento) {
     if (!evento || evento.id_vehiculo !== contexto.actual()) return;
+    const store = this.#store;
     const actual = store.get().demoActiva;
 
     switch (evento.evento) {
@@ -108,20 +115,26 @@ export function crearControlDemo({ servicios, store, obtenerClave, pedirClave, a
         break;
       case "demo_fin":
         store.set({ demoActiva: null });
-        avisar(`DEMO «${evento.demo ?? ""}» terminada (evento demo_fin).`, "ok");
+        this.#avisar(`DEMO «${evento.demo ?? ""}» terminada (evento demo_fin).`, "ok");
         break;
       case "demo_cancelada":
         store.set({ demoActiva: null });
-        avisar(evento.mensaje || "DEMO cancelada.", "aviso");
+        this.#avisar(evento.mensaje || "DEMO cancelada.", "aviso");
         break;
       case "demo_error":
         store.set({ demoActiva: null });
-        avisar(evento.mensaje || "La DEMO se detuvo por un error.", "error");
+        this.#avisar(evento.mensaje || "La DEMO se detuvo por un error.", "error");
         break;
       default:
         break;
     }
   }
 
-  return { iniciar, cancelar, onEventoWs, sincronizar };
+  #manejarErrorClave(error, mensaje) {
+    if (error?.status === 401 || error?.status === 403) {
+      this.#pedirClave(mensaje, error.status === 403);
+      return true;
+    }
+    return false;
+  }
 }
