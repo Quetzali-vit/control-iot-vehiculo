@@ -4,6 +4,7 @@
 import { CONFIG } from "../config.js";
 import { contexto } from "../estado/contexto.js";
 import { Errores } from "../utils/errores.js";
+import { Dom } from "../utils/dom.js";
 
 export class CoordinadorComandos {
   #servicios;
@@ -176,7 +177,7 @@ export class CoordinadorComandos {
       const mensaje = Errores.mensaje(error);
       this.#actualizarRegistro(registro.id, { fase: "error", http: error?.status || null, mensaje });
       if (error?.status === 401 || error?.status === 403) this.#pedirClave(mensaje, error.status === 403);
-      else this.#avisar(`${comando.nombre}: ${mensaje}`, "error");
+      else this.#avisar(`${Dom.nombreLegible(comando.nombre)}: ${mensaje}`, "error");
       return { ok: false, motivo: "error", error };
     } finally {
       if (!esStop) {

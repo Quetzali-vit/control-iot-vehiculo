@@ -10,6 +10,7 @@ export class VistaMonitoreo {
     GIRAR_IZQUIERDA: "bi-arrow-left", GIRAR_DERECHA: "bi-arrow-right",
     SUBIR_BRAZO: "bi-chevron-double-up", BAJAR_BRAZO: "bi-chevron-double-down",
     ABRIR_PALA: "bi-arrows-angle-expand", CERRAR_PALA: "bi-arrows-angle-contract",
+    CABINA_DERECHA: "bi-arrows-angle-expand", CABINA_IZQUIERDA: "bi-arrows-angle-contract",
     DETENER: "bi-stop-fill", ENCENDER_APAGAR: "bi-power",
     SONIDO: "bi-volume-up-fill", LUZ: "bi-lightbulb-fill",
   };

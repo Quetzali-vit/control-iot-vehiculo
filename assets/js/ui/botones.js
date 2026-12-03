@@ -16,6 +16,8 @@ export class Botones {
     BAJAR_BRAZO: "bi-chevron-double-down",
     ABRIR_PALA: "bi-arrows-angle-expand",
     CERRAR_PALA: "bi-arrows-angle-contract",
+    CABINA_DERECHA: "bi-arrows-angle-expand",
+    CABINA_IZQUIERDA: "bi-arrows-angle-contract",
   };
 
   // Textos más cortos para el botón (el nombre real sigue en el título y en el registro)

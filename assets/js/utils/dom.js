@@ -28,8 +28,17 @@ export class Dom {
     return Dom.crear("i", { clase: `bi ${nombre}`, atributos: { "aria-hidden": "true" } });
   }
 
-  /** "GIRAR_IZQUIERDA" → "Girar izquierda" */
+  // Nombres que se muestran distinto al nombre del catálogo de la API.
+  // ABRIR_PALA / CERRAR_PALA siguen siendo los nombres en Amazon RDS; en pantalla son la cabina.
+  static ALIAS = Object.freeze({
+    ABRIR_PALA: "Cabina derecha",
+    CERRAR_PALA: "Cabina izquierda",
+  });
+
+  /** "GIRAR_IZQUIERDA" → "Girar izquierda"; "ABRIR_PALA" → "Cabina derecha" */
   static nombreLegible(nombre) {
+    const alias = Dom.ALIAS[String(nombre ?? "").trim().toUpperCase()];
+    if (alias) return alias;
     const texto = String(nombre ?? "").replace(/_/g, " ").trim().toLowerCase();
     return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : "Sin nombre";
   }

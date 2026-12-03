@@ -52,7 +52,7 @@ Esta sesión de Postman es **independiente** de la sesión WSS que abre la pági
 ## Prueba E · Responsividad (Evidencias 2 y 7)
 
 - Teléfono vertical: indicadores y estado arriba, DETENER grande, los dos joysticks lado a lado, botones y DEMO debajo, y la barra de navegación (Control, Registro, Clave) fija abajo.
-- Teléfono horizontal: distribución de gamepad, con la tracción a la izquierda, brazo y pala a la derecha y DETENER y botones al centro.
+- Teléfono horizontal: distribución de gamepad, con la tracción a la izquierda, brazo y cabina a la derecha y DETENER y botones al centro.
 - Tableta y escritorio: el control aparece como dispositivo centrado y el registro de acciones va debajo.
 - En todos: sin desplazamiento lateral y áreas táctiles de 44 px o más.
 - Favicon en la pestaña y «Desarrollado por …» al pie.

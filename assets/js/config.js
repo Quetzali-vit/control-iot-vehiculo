@@ -25,7 +25,7 @@ export const CONFIG = Object.freeze({
     izquierda: "GIRAR_IZQUIERDA",
     derecha: "GIRAR_DERECHA",
   }),
-  // Joystick derecho: brazo (arriba/abajo) y pala (izquierda/derecha)
+  // Joystick derecho: brazo (arriba/abajo) y cabina (izquierda = cabina derecha, derecha = cabina izquierda)
   JOYSTICK_BRAZO: Object.freeze({
     arriba: "SUBIR_BRAZO",
     abajo: "BAJAR_BRAZO",
