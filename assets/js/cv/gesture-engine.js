@@ -172,7 +172,7 @@ export class MotorGestos {
       }
       if (extendidos === 4) return MotorGestos.#resultado("MANO_ABIERTA", { score: 1 });
       if (forma(E, D, D, D)) {
-        // Un dedo: con el pulgar bien separado es «L» (abrir pala); si no, subir brazo
+        // Un dedo: con el pulgar bien separado es «L» (cabina derecha); si no, subir brazo
         if (m.pulgar.estado === "extendido" && m.pinza >= umbrales.pinzaAbierta) {
           return MotorGestos.#resultado("PINZA_ABIERTA", {
             comando: GESTO_A_COMANDO.GIRAR_DERECHA, score: MotorGestos.#margen(m.pinza, umbrales.pinzaAbierta, 0.4),
