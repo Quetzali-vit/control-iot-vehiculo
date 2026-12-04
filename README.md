@@ -96,7 +96,9 @@ Todo el frontend está escrito con **clases de JavaScript (ES2022)**: no hay fun
 | Estado | `Store` (patrón observador), `Sesion` (`sesion`), `ContextoVehiculo` (`contexto`), `MonitorSalud` |
 | Lógica | `CoordinadorComandos`, `ControlDemo`, `Joystick`, `Monitor` |
 | Vista | `Indicadores`, `Mensajes`, `Botones`, `PanelDemo`, `VistaMonitoreo`, `PantallaAcceso`, `Cuenta`, `MisVehiculos`, `EditorDemos`, `VistaAdmin` |
-| Gestos (5.1) | `PanelGestos`, `Camara`, `DetectorManos`, `MotorGestos`, `GeometriaMano`, `ControladorComandos`, `AdaptadorCoordinador`, `Leyenda` |
+| Gestos (5.1) | `PanelGestos`, `Camara`, `DetectorManos`, `MotorGestos`, `GeometriaMano`, `ControladorComandos`, `Leyenda` |
+| Teléfono (5.2) | `PanelTelefono`, `VistaTelefono`, `SensorManager`, `SimulatedSensorSource`, `VolanteEngine`, `GravityProjector`, `ShakeEngine`, `CommandController` |
+| Compartido por gestos y teléfono | `AdaptadorCoordinador` (`assets/js/control/adaptador-coordinador.js`) |
 | Utilidades | `Dom`, `Fechas`, `Errores` (métodos estáticos) |
 
 Principios aplicados: **encapsulamiento** (campos y métodos `#privados`), **composición** (`Plataforma` se compone de los demás objetos), **observador** (las vistas se suscriben al `Store`), **instancia única** para sesión, contexto y servicios, y **adaptador** (`AdaptadorCoordinador` conecta los gestos con el mismo coordinador que usan los botones).
@@ -236,3 +238,34 @@ mismo vehículo** de CONTROL: no pide iniciar sesión otra vez.
 - Empieza en **simulación**. «Mover el carrito» solo se activa con cámara, calibración, catálogo
   listo, WebSocket en línea y sin DEMO; si algo de eso falla se desarma y hay que volver a activarlo.
 - Para empezar o reanudar: **ambos puños**. Esc o DETENER paran el carrito.
+
+## Control con el teléfono (integración de la práctica 5.2)
+
+En la vista **Control** está el botón **«Teléfono»**. Abre una ventana donde el teléfono funciona como
+**volante**: se mueve el carrito solo moviendo el teléfono, **con la misma sesión y el mismo vehículo**
+de CONTROL (no pide iniciar sesión otra vez). Hay que abrir CONTROL en el navegador del teléfono (HTTPS).
+
+| Movimiento del teléfono (horizontal) | Comando |
+|---|---|
+| Girar como volante a la izquierda / derecha | Girar izquierda / Girar derecha |
+| Arriba del teléfono lejos de ti / hacia ti | Avanzar / Retroceder |
+| Sacudir arriba / abajo | Subir brazo / Bajar brazo (pulso de 500 ms y DETENER) |
+| Sacudir a la derecha / izquierda | Cabina derecha / Cabina izquierda (pulso de 500 ms y DETENER) |
+| Teléfono recto, o fuera de horizontal | DETENER |
+
+- Los motores vienen de la práctica 5.2
+  ([practica-5-2-sensores-iot](https://github.com/Quetzali-vit/practica-5-2-sensores-iot)) y están en
+  `assets/js/sensores/`: sensores, volante, sacudidas y árbitro (puros), más `PanelTelefono` (composición)
+  y `VistaTelefono` (solo pinta).
+- Los comandos salen por el **mismo coordinador** que el joystick y los gestos (`AdaptadorCoordinador`):
+  en el registro de acciones aparecen como «desde teléfono (sensores)» y se correlacionan con el WebSocket.
+- **Fuente exclusiva:** la ventana tapa el joystick; al cerrarla se apagan los sensores y, si algo se
+  movía, se pide DETENER.
+- Pasos: **Activar sensores** → teléfono horizontal, recto y quieto → **Calibrar** → **Mover el carrito**.
+  Empieza en simulación; «Mover el carrito» solo se activa con sensores, calibración, catálogo listo,
+  WebSocket en línea y sin DEMO. Una orden por transición, nunca una por lectura del sensor.
+- **Encender / apagar** y **Sonido** son botones de un toque dentro de la ventana (usan los botones de
+  CONTROL, así el estado de encendido es el mismo).
+- En computadora aparece un **simulador** (deslizadores y botones de sacudida) para probar sin teléfono.
+- Si en el teléfono un sentido sale al revés, se cambia `INVERTIR_GIRO`, `INVERTIR_INCLINACION` o
+  `INVERTIR_CABINA` en `assets/js/sensores/config.js`.

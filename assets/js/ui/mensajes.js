@@ -11,7 +11,10 @@ export class Mensajes {
     error: "Error",
   };
 
-  static FUENTES = { joystick: "joystick", boton: "botón", detener: "botón DETENER", teclado: "teclado", respaldo: "respaldo automático" };
+  static FUENTES = {
+    joystick: "joystick", boton: "botón", detener: "botón DETENER", teclado: "teclado", respaldo: "respaldo automático",
+    gestos: "gestos (cámara)", telefono: "teléfono (sensores)",
+  };
 
   #aviso = Dom.$("#aviso");
   #lista = Dom.$("#registro");

@@ -110,6 +110,19 @@ export class Botones {
     }
   }
 
+  /**
+   * Acciona el botón de un comando por su nombre, como si se tocara.
+   * Lo usa el control con el teléfono para encender/apagar y sonido.
+   * @returns {boolean} false si ese botón no existe o está deshabilitado
+   */
+  pulsarPorNombre(nombre) {
+    const comando = this.#store.get().catalogo.find((c) => c.nombre === nombre);
+    const boton = comando && this.#contenedor.querySelector(`.boton-comando[data-codigo="${comando.codigo}"]`);
+    if (!boton || boton.disabled) return false;
+    this.#pulsar(boton, comando);
+    return true;
+  }
+
   #crearBoton(comando) {
     const etiqueta = Botones.ETIQUETAS[comando.nombre] ?? Dom.nombreLegible(comando.nombre);
     const boton = Dom.crear("button", { clase: "boton-comando boton-redondo", atributos: { type: "button" } }, [

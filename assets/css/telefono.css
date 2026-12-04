@@ -1,0 +1,66 @@
+/* Control con el teléfono (práctica 5.2 integrada en CONTROL).
+   La ventana reutiliza el marco de la de gestos (gestos.css); aquí solo va lo propio. */
+
+.btn-telefono { border-color: rgba(53, 224, 138, .55); background: rgba(53, 224, 138, .12); color: var(--ok); }
+.btn-telefono:hover { background: rgba(53, 224, 138, .22); }
+
+/* Escena: teléfono que gira con las lecturas, junto a la guía de cómo sostenerlo */
+.tel-escenario {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px;
+  padding: 16px; border: 1px solid var(--borde); border-radius: 14px; background: #050912;
+}
+.tel-escena { flex: 1 1 240px; display: grid; place-items: center; min-height: 190px; perspective: 600px; }
+.tel-telefono {
+  width: 240px; height: 150px; border: 3px solid var(--apagado); border-radius: 22px; background: #0f172a;
+  display: grid; place-items: center; transition: transform .12s linear, border-color .2s;
+}
+.tel-telefono[data-estado="activo"] { border-color: var(--ok); }
+.tel-telefono[data-estado="error"] { border-color: var(--falla); }
+.tel-pantalla {
+  width: 208px; height: 114px; border-radius: 12px; background: #020617; display: grid; place-items: center;
+  padding: 8px; text-align: center; font-weight: 700; color: var(--ambar-claro);
+}
+.tel-guia { flex: 1 1 220px; max-width: 300px; margin: 0; color: var(--cian); }
+.tel-guia-svg { display: block; width: 100%; height: auto; }
+.tel-guia figcaption { margin-top: 4px; color: var(--suave); font-size: .82rem; text-align: center; }
+
+/* Botones de un toque (encender/apagar y sonido) */
+.tel-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tel-botones:empty { display: none; }
+
+/* Simulador de escritorio */
+.tel-sim { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 12px; }
+.tel-sim legend { float: none; width: auto; padding: 0 6px; margin: 0; font-size: .85rem; color: var(--suave); }
+.tel-sim-campo { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 10px; margin: 4px 0; font-size: .9rem; }
+.tel-sim-sacudidas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+.tel-leyenda td:first-child { width: auto; }
+.tel-leyenda td:last-child { white-space: normal; }
+
+@media (max-width: 860px) {
+  .tel-sim-campo { grid-template-columns: 1fr; gap: 2px; }
+}
+/* Teléfono acostado (pantalla baja): todo más compacto para que los controles se vean sin bajar */
+@media (max-height: 520px) {
+  .telefono-ventana { padding: 10px; max-height: calc(100vh - 12px); }
+  .telefono-ventana .gestos-cabeza { margin-bottom: 6px; }
+  .telefono-ventana .gestos-cabeza h2 { font-size: 1.15rem; }
+  .telefono-ventana .gestos-sub, .tel-guia figcaption { display: none; }
+  .tel-escenario { flex-wrap: nowrap; padding: 6px; gap: 6px; }
+  .tel-escena { flex: 0 0 auto; min-height: 0; }
+  .tel-telefono { width: 150px; height: 94px; border-radius: 16px; }
+  .tel-pantalla { width: 128px; height: 70px; font-size: .78rem; padding: 4px; }
+  .tel-guia { flex: 0 1 180px; }
+  .telefono-ventana .gestos-controles { margin-top: 6px; gap: 6px; }
+  .telefono-ventana .btn-gesto { min-height: 38px; padding: 6px 10px; font-size: .9rem; }
+  .telefono-ventana .btn-gesto.detener { min-width: 110px; font-size: 1rem; }
+  .telefono-ventana .gestos-envio { min-height: 38px; }
+  .telefono-ventana .gestos-estado { font-size: .85rem; }
+}
+@media (max-height: 520px) and (min-width: 640px) {
+  .telefono-ventana .gestos-cuerpo { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; }
+  .telefono-ventana .btn-gesto.detener { margin-left: 0; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tel-telefono { transition: none; }
+}

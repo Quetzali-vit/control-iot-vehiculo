@@ -14,6 +14,7 @@ import { DetectorManos } from "./hand-tracker.js";
 import { MotorGestos } from "./gesture-engine.js";
 import { ControladorComandos, ESTADOS } from "./command-controller.js";
 import { Leyenda } from "./leyenda.js";
+import { AdaptadorCoordinador } from "../control/adaptador-coordinador.js";
 
 const CLAVE_CALIBRACION = "control-iot:cv-calibracion";
 const COLOR = { Izquierda: "#38bdf8", Derecha: "#f472b6" };
@@ -22,38 +23,8 @@ const NOMBRE_ESTADO = {
   ENVIANDO: "Enviando al carrito", ERROR: "Error: vuelve a habilitar el envío",
 };
 
-/**
- * Adaptador: el controlador de gestos pide «enviar(AVANZAR)» y esto lo manda
- * por el coordinador de CONTROL. No duplica contratos ni clientes REST.
- */
-export class AdaptadorCoordinador {
-  constructor(coordinador, store) {
-    this.coordinador = coordinador;
-    this.store = store;
-  }
-
-  disponible() {
-    const s = this.store.get();
-    return s.catalogoListo && !s.soloMonitoreo;
-  }
-
-  tiene(nombre) {
-    return Boolean(this.coordinador.porNombre(nombre));
-  }
-
-  async enviar(nombre) {
-    const r = nombre === "DETENER"
-      ? await this.coordinador.detener("gestos")
-      : await this.coordinador.solicitarPorNombre(nombre, "gestos");
-    if (r.ok) return { status: 201, comando: nombre };
-    // Reemplazado o superado por un DETENER: no es un error del envío
-    if (["superado", "descartado", "reemplazado", "duplicado", "ya_detenido"].includes(r.motivo)) {
-      return { status: null, comando: nombre, nota: r.motivo };
-    }
-    const textos = { demo: "Hay una DEMO en curso", sin_comando: `${nombre} no está en el catálogo`, sin_clave: "Sin sesión" };
-    throw r.error || new Error(textos[r.motivo] || r.motivo || "No se pudo enviar");
-  }
-}
+// El adaptador al coordinador se comparte con el control por teléfono (práctica 5.2)
+export { AdaptadorCoordinador };
 
 /** Avisa si la imagen está casi negra o no aparecen manos. */
 class DiagnosticoEscena {
@@ -101,7 +72,7 @@ export class PanelGestos {
   constructor({ coordinador, store, avisar }) {
     this.store = store;
     this.avisar = avisar;
-    this.adaptador = new AdaptadorCoordinador(coordinador, store);
+    this.adaptador = new AdaptadorCoordinador(coordinador, store, "gestos");
     this.camara = null;
     this.detector = new DetectorManos({ config: CONFIG });
     this.controlador = new ControladorComandos({

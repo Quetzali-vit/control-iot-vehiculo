@@ -28,6 +28,7 @@ import { VistaAdmin } from "./ui/admin.js";
 import { MisVehiculos } from "./ui/mis-vehiculos.js";
 import { EditorDemos } from "./ui/editor-demos.js";
 import { PanelGestos } from "./cv/panel-gestos.js";
+import { PanelTelefono } from "./sensores/panel-telefono.js";
 import { Dom } from "./utils/dom.js";
 import { Errores } from "./utils/errores.js";
 
@@ -99,6 +100,8 @@ class Plataforma {
   #firmaJoysticks = "";
   #ultimoDetener = 0;
   #panelGestos = null;
+  #panelTelefono = null;
+  #botones;
   #editores = {};
   #vistaAdmin = null;
   #misVehiculos = null;
@@ -146,13 +149,14 @@ class Plataforma {
       onReconectarWs: () => this.#ws.reconectarAhora(),
       onComprobarApi: () => this.#salud.comprobar(),
     });
-    new Botones(store, this.#coordinador);
+    this.#botones = new Botones(store, this.#coordinador);
     new PanelDemo(store, this.#controlDemo);
     new VistaMonitoreo(store);
 
     this.#montarJoysticks();
     this.#montarDetener();
     this.#montarGestos();
+    this.#montarTelefono();
     this.#montarVistasPorRol();
     this.#montarNavegacion();
     this.#montarEstado();
@@ -264,6 +268,22 @@ class Plataforma {
     Dom.$("#btn-gestos").addEventListener("click", () => {
       if (!this.#panelGestos) this.#panelGestos = new PanelGestos({ coordinador: this.#coordinador, store: this.#store, avisar: this.#avisar });
       this.#panelGestos.abrir();
+    });
+  }
+
+  // ----- Teléfono como volante (práctica 5.2): misma sesión, mismo carrito, mismo coordinador -----
+  #montarTelefono() {
+    Dom.$("#btn-telefono").addEventListener("click", () => {
+      if (!this.#panelTelefono) {
+        this.#panelTelefono = new PanelTelefono({
+          coordinador: this.#coordinador,
+          store: this.#store,
+          pulsarBoton: (nombre) => {
+            if (!this.#botones.pulsarPorNombre(nombre)) this.#avisar(`${Dom.nombreLegible(nombre)} no está disponible ahora.`, "aviso");
+          },
+        });
+      }
+      this.#panelTelefono.abrir();
     });
   }
 
