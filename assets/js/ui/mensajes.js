@@ -13,7 +13,7 @@ export class Mensajes {
 
   static FUENTES = {
     joystick: "joystick", boton: "botón", detener: "botón DETENER", teclado: "teclado", respaldo: "respaldo automático",
-    gestos: "gestos (cámara)", telefono: "teléfono (sensores)",
+    gestos: "gestos (cámara)", giroscopio: "giroscopio",
   };
 
   #aviso = Dom.$("#aviso");

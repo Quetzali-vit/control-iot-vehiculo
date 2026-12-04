@@ -28,7 +28,7 @@ import { VistaAdmin } from "./ui/admin.js";
 import { MisVehiculos } from "./ui/mis-vehiculos.js";
 import { EditorDemos } from "./ui/editor-demos.js";
 import { PanelGestos } from "./cv/panel-gestos.js";
-import { PanelTelefono } from "./sensores/panel-telefono.js";
+import { PanelGiroscopio } from "./sensores/panel-giroscopio.js";
 import { Dom } from "./utils/dom.js";
 import { Errores } from "./utils/errores.js";
 
@@ -100,7 +100,7 @@ class Plataforma {
   #firmaJoysticks = "";
   #ultimoDetener = 0;
   #panelGestos = null;
-  #panelTelefono = null;
+  #panelGiroscopio = null;
   #botones;
   #editores = {};
   #vistaAdmin = null;
@@ -156,7 +156,7 @@ class Plataforma {
     this.#montarJoysticks();
     this.#montarDetener();
     this.#montarGestos();
-    this.#montarTelefono();
+    this.#montarGiroscopio();
     this.#montarVistasPorRol();
     this.#montarNavegacion();
     this.#montarEstado();
@@ -271,11 +271,11 @@ class Plataforma {
     });
   }
 
-  // ----- Teléfono como volante (práctica 5.2): misma sesión, mismo carrito, mismo coordinador -----
-  #montarTelefono() {
-    Dom.$("#btn-telefono").addEventListener("click", () => {
-      if (!this.#panelTelefono) {
-        this.#panelTelefono = new PanelTelefono({
+  // ----- Giroscopio: el teléfono como volante (práctica 5.2): misma sesión, mismo carrito, mismo coordinador -----
+  #montarGiroscopio() {
+    Dom.$("#btn-giroscopio").addEventListener("click", () => {
+      if (!this.#panelGiroscopio) {
+        this.#panelGiroscopio = new PanelGiroscopio({
           coordinador: this.#coordinador,
           store: this.#store,
           pulsarBoton: (nombre) => {
@@ -283,7 +283,7 @@ class Plataforma {
           },
         });
       }
-      this.#panelTelefono.abrir();
+      this.#panelGiroscopio.abrir();
     });
   }
 

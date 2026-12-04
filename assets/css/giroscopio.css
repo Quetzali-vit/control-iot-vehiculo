@@ -1,0 +1,117 @@
+/* Control con GIROSCOPIO (práctica 5.2 integrada en CONTROL).
+   La ventana reutiliza el marco de la de gestos (gestos.css); aquí va lo propio
+   y el ajuste a la pantalla del celular (pantalla completa, sin bajar para ver los controles). */
+
+.btn-giroscopio { border-color: rgba(53, 224, 138, .55); background: rgba(53, 224, 138, .12); color: var(--ok); }
+.btn-giroscopio:hover { background: rgba(53, 224, 138, .22); }
+
+/* Escena: teléfono que gira con las lecturas, junto a la guía de cómo sostenerlo */
+.tel-escenario {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px;
+  padding: 16px; border: 1px solid var(--borde); border-radius: 14px; background: #050912;
+}
+.tel-escena { flex: 1 1 240px; display: grid; place-items: center; min-height: 190px; perspective: 600px; }
+.tel-telefono {
+  width: 240px; height: 150px; border: 3px solid var(--apagado); border-radius: 22px; background: #0f172a;
+  display: grid; place-items: center; transition: transform .12s linear, border-color .2s;
+}
+.tel-telefono[data-estado="activo"] { border-color: var(--ok); }
+.tel-telefono[data-estado="error"] { border-color: var(--falla); }
+.tel-pantalla {
+  width: 208px; height: 114px; border-radius: 12px; background: #020617; display: grid; place-items: center;
+  padding: 8px; text-align: center; font-weight: 700; color: var(--ambar-claro);
+}
+.tel-guia { flex: 1 1 220px; max-width: 300px; margin: 0; color: var(--cian); }
+.tel-guia-svg { display: block; width: 100%; height: auto; }
+.tel-guia figcaption { margin-top: 4px; color: var(--suave); font-size: .82rem; text-align: center; }
+
+/* Aviso para girar el celular (solo en vertical, ver abajo) */
+.tel-girar { display: none; }
+
+/* Botones de un toque (encender/apagar y sonido) */
+.tel-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tel-botones:empty { display: none; }
+
+/* Instrucciones plegables */
+.tel-ayuda summary {
+  cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 6px;
+  color: var(--cian); font-weight: 700; list-style-position: inside;
+}
+.tel-ayuda summary:focus-visible { outline: 3px solid var(--ambar-claro); outline-offset: 2px; border-radius: 6px; }
+.tel-ayuda[open] summary { margin-bottom: 6px; }
+
+/* Simulador de escritorio */
+.tel-sim { margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--borde); border-radius: 12px; }
+.tel-sim legend { float: none; width: auto; padding: 0 6px; margin: 0; font-size: .85rem; color: var(--suave); }
+.tel-sim-campo { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 10px; margin: 4px 0; font-size: .9rem; }
+.tel-sim-sacudidas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+.tel-leyenda td:first-child { width: auto; }
+.tel-leyenda td:last-child { white-space: normal; }
+
+/* =====================================================================
+   Celular: la ventana ocupa TODA la pantalla (respeta la muesca)
+   ===================================================================== */
+@media (max-width: 900px), (max-height: 520px) {
+  .giroscopio-ventana {
+    position: fixed; inset: 0; margin: 0;
+    width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+    border: 0; border-radius: 0; box-shadow: none;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  .giroscopio-ventana .gestos-cabeza { align-items: center; margin-bottom: 8px; }
+  .giroscopio-ventana .gestos-cabeza h2 { font-size: 1.2rem; }
+  .giroscopio-ventana .gestos-sub, .giroscopio-ventana .tel-guia figcaption { display: none; }
+  .giroscopio-ventana .gestos-cerrar { padding: 6px 10px; }
+
+  .giroscopio-ventana .gestos-controles {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+  }
+  .giroscopio-ventana .btn-gesto { justify-content: center; min-height: 44px; padding: 6px 10px; }
+  .giroscopio-ventana .btn-gesto[hidden] { display: none; }
+  .giroscopio-ventana .gestos-envio { justify-content: center; min-height: 44px; }
+  .giroscopio-ventana .btn-gesto.detener { margin-left: 0; width: auto; min-width: 0; }
+  .giroscopio-ventana .tel-botones { display: grid; grid-template-columns: 1fr 1fr; }
+  .giroscopio-ventana .gestos-motivo { margin-top: 6px; }
+  .giroscopio-ventana .gestos-estado { font-size: .88rem; margin-bottom: 6px; }
+}
+
+/* Celular en VERTICAL: una columna; aviso para girarlo */
+@media (max-width: 900px) and (orientation: portrait) {
+  .giroscopio-ventana .tel-girar {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid var(--ambar); color: var(--ambar-claro); font-size: .9rem; font-weight: 600;
+  }
+  .giroscopio-ventana .gestos-cuerpo { grid-template-columns: 1fr; gap: 10px; }
+  .giroscopio-ventana .tel-escenario { flex-wrap: nowrap; padding: 8px; gap: 8px; }
+  .giroscopio-ventana .tel-escena { flex: 1 1 50%; min-height: 0; }
+  .giroscopio-ventana .tel-telefono { width: 150px; height: 94px; border-radius: 16px; }
+  .giroscopio-ventana .tel-pantalla { width: 128px; height: 70px; font-size: .78rem; padding: 4px; }
+  .giroscopio-ventana .tel-guia { flex: 1 1 50%; max-width: 190px; }
+}
+
+/* Celular en HORIZONTAL (como se usa al manejar): dos columnas que caben sin bajar */
+@media (max-height: 520px) and (orientation: landscape) {
+  .giroscopio-ventana .gestos-cabeza { margin-bottom: 4px; }
+  .giroscopio-ventana .gestos-cabeza h2 { font-size: 1.05rem; }
+  .giroscopio-ventana .gestos-cuerpo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; }
+  .giroscopio-ventana .tel-escenario { flex-wrap: nowrap; padding: 6px; gap: 6px; }
+  .giroscopio-ventana .tel-escena { flex: 0 0 auto; min-height: 0; }
+  .giroscopio-ventana .tel-telefono { width: 132px; height: 82px; border-radius: 14px; }
+  .giroscopio-ventana .tel-pantalla { width: 112px; height: 60px; font-size: .72rem; padding: 4px; }
+  .giroscopio-ventana .tel-guia { flex: 0 1 160px; }
+  .giroscopio-ventana .gestos-controles { margin-top: 6px; gap: 6px; }
+  .giroscopio-ventana .btn-gesto, .giroscopio-ventana .gestos-envio { min-height: 40px; font-size: .9rem; }
+  .giroscopio-ventana .btn-gesto.detener { font-size: 1rem; }
+  .giroscopio-ventana .tel-botones { margin-top: 6px; gap: 6px; }
+  .giroscopio-ventana .gestos-estado { gap: 2px 10px; font-size: .84rem; }
+}
+
+@media (max-width: 860px) and (min-height: 521px) {
+  .tel-sim-campo { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tel-telefono { transition: none; }
+}

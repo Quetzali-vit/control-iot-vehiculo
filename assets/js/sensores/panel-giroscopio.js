@@ -1,4 +1,4 @@
-// Control con el TELÉFONO dentro de CONTROL (integración de la práctica 5.2).
+// Control con GIROSCOPIO (sensores del teléfono) dentro de CONTROL (integración de la práctica 5.2).
 //
 // · Usa la sesión, el vehículo y el catálogo que ya tiene CONTROL: no pide login.
 // · Los comandos salen por el MISMO coordinador que usan el joystick y los gestos
@@ -12,14 +12,15 @@
 // Composición (cada clase con una sola tarea):
 //   SensorManager / SimulatedSensorSource → VolanteEngine + GravityProjector + ShakeEngine
 //   → CommandController (árbitro) → AdaptadorCoordinador → coordinador de CONTROL
-//   y VistaTelefono solo pinta.
+//   y VistaGiroscopio solo pinta.
 
 import { CONFIG } from "./config.js";
 import { SensorManager, SimulatedSensorSource, ESTADO_SENSOR } from "./sensor-manager.js";
 import { VolanteEngine } from "./volante-engine.js";
 import { GravityProjector, ShakeEngine } from "./shake-engine.js";
 import { CommandController, GESTO_SACUDIDA } from "./command-controller.js";
-import { VistaTelefono } from "./vista-telefono.js";
+import { VistaGiroscopio } from "./vista-giroscopio.js";
+import { PantallaActiva } from "./pantalla-activa.js";
 import { AdaptadorCoordinador } from "../control/adaptador-coordinador.js";
 import { Dom } from "../utils/dom.js";
 
@@ -32,7 +33,7 @@ const TEXTO_SENSOR = {
   [ESTADO_SENSOR.SIN_DATOS]: "No llegan lecturas",
 };
 
-export class PanelTelefono {
+export class PanelGiroscopio {
   #store;
   #adaptador;
   #pulsarBoton;
@@ -50,6 +51,7 @@ export class PanelTelefono {
   #ultimoDetener = 0;
   #sinGravedadAvisado = false;
   #errorHasta = 0;
+  #pantalla = new PantallaActiva();  // la pantalla no se apaga mientras se maneja
 
   /**
    * @param {{coordinador: object, store: object, avisar: Function, pulsarBoton: (nombre: string) => void}} deps
@@ -58,9 +60,9 @@ export class PanelTelefono {
    */
   constructor({ coordinador, store, pulsarBoton }) {
     this.#store = store;
-    this.#adaptador = new AdaptadorCoordinador(coordinador, store, "telefono");
+    this.#adaptador = new AdaptadorCoordinador(coordinador, store, "giroscopio");
     this.#pulsarBoton = pulsarBoton;
-    this.#vista = new VistaTelefono({
+    this.#vista = new VistaGiroscopio({
       onCerrar: () => this.cerrar(),
       onActivar: () => this.#alternarSensores(),
       onSimulador: () => this.#alternarSimulador(),
@@ -100,7 +102,7 @@ export class PanelTelefono {
   }
 
   cerrar() {
-    this.#apagarSensores("ventana del teléfono cerrada");
+    this.#apagarSensores("ventana del giroscopio cerrada");
     this.#vista.motivo("");
     this.#vista.cerrar();
   }
@@ -124,6 +126,7 @@ export class PanelTelefono {
     if (this.#fuente) this.#apagarSensores("cambio de fuente");
     this.#fuente = this.#sensores;
     this.#sensores.start();
+    this.#pantalla.activar();     // sin await: el permiso de iOS ya se pidió
     this.#vigilarDatos();
     this.#vista.motivo("Sensores activos. Pon el teléfono horizontal, recto y quieto, y pulsa «Calibrar».");
     this.#pintar();
@@ -145,6 +148,7 @@ export class PanelTelefono {
   #apagarSensores(motivo) {
     this.#arbitro.desarmar(motivo);
     this.#fuente?.stop();
+    this.#pantalla.liberar();
     this.#fuente = null;
     this.#envio = false;
     this.#volante.reiniciar();
@@ -201,7 +205,7 @@ export class PanelTelefono {
 
     const habilitado = Boolean(this.#fuente?.activo) && this.#volante.calibrado;
     this.#arbitro.setHabilitado(habilitado);
-    const gravedad = PanelTelefono.#gravedadVolante(m, this.#gravedad.estimacion);
+    const gravedad = PanelGiroscopio.#gravedadVolante(m, this.#gravedad.estimacion);
     this.#ultimaGravedad = gravedad;
     this.#vista.pintarVolante(habilitado && gravedad ? this.#volante.relativo(gravedad) : null);
 
@@ -247,7 +251,7 @@ export class PanelTelefono {
       this.#arbitro.desarmar("sin comando");
       return;
     }
-    this.#vista.pintarComando(`${legible} → enviado (${gesto === "boton" ? "botón" : "teléfono"})`);
+    this.#vista.pintarComando(`${legible} → enviado (${gesto === "boton" ? "botón" : "giroscopio"})`);
     try {
       const r = await this.#adaptador.enviar(nombre);
       if (r.nota) this.#vista.pintarComando(`${legible} · ${r.nota}`);
@@ -365,7 +369,7 @@ export class PanelTelefono {
     let texto = "Apagado";
     if (activa && !this.#volante.calibrado) texto = "Sin calibrar";
     else if (activa && !this.#envio) { estado = "LOCAL"; texto = "Simulación (no envía)"; }
-    else if (activa && this.#arbitro.armado) { estado = "ARMADO"; texto = "Moviendo el carrito con el teléfono"; }
+    else if (activa && this.#arbitro.armado) { estado = "ARMADO"; texto = "Moviendo el carrito con el giroscopio"; }
     else if (activa) { estado = "LOCAL"; texto = "Pon el teléfono recto para empezar"; }
     if (performance.now() < this.#errorHasta) { estado = "ERROR"; texto = "Error: vuelve a activar «Mover el carrito»"; }
     this.#vista.pintarModo(estado, texto);

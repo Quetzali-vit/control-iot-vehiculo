@@ -1,4 +1,4 @@
-// Vista de la ventana «Control con el teléfono». Solo construye el DOM, pinta lo
+// Vista de la ventana «Control con giroscopio». Solo construye el DOM, pinta lo
 // que recibe y reenvía los clics a callbacks: no decide nada.
 // Todo texto variable entra con textContent; el único innerHTML es el dibujo fijo de la guía.
 
@@ -26,7 +26,7 @@ const GUIA_SVG = `
   <text x="130" y="188" text-anchor="middle" font-size="11" fill="currentColor">Sacudir arriba/abajo = brazo · a los lados = cabina</text>
 </svg>`;
 
-export class VistaTelefono {
+export class VistaGiroscopio {
   #el = {};
   #ultimoModo = "";
   #ultimoGesto = "";
@@ -150,16 +150,21 @@ export class VistaTelefono {
       Dom.icono(icono), Dom.crear("span", { texto }),
     ]);
 
-    const dialogo = Dom.crear("dialog", { clase: "gestos-ventana telefono-ventana", atributos: { "aria-labelledby": "telefono-titulo" } });
+    const dialogo = Dom.crear("dialog", { clase: "gestos-ventana giroscopio-ventana", atributos: { "aria-labelledby": "giroscopio-titulo" } });
 
     // Cabecera
-    const titulo = Dom.crear("h2", { texto: "Control con el teléfono", atributos: { id: "telefono-titulo" } });
+    const titulo = Dom.crear("h2", { texto: "Control con giroscopio", atributos: { id: "giroscopio-titulo" } });
     const sub = Dom.crear("p", {
       clase: "gestos-sub",
       texto: "Usa tu sesión y el carrito elegido en CONTROL. Sostén el teléfono horizontal, como volante: no se toca ningún botón para mover.",
     });
     const cerrar = boton("gestos-cerrar", "Cerrar", "bi-x-lg");
     const cabeza = Dom.crear("header", { clase: "gestos-cabeza" }, [Dom.crear("div", {}, [titulo, sub]), cerrar]);
+    // Con el celular en vertical: aviso para girarlo (solo se ve en vertical, por CSS)
+    const girar = Dom.crear("p", { clase: "tel-girar" }, [
+      Dom.icono("bi-phone-landscape"),
+      Dom.crear("span", { texto: "Gira tu teléfono a horizontal (activa la rotación de pantalla)." }),
+    ]);
 
     // Escena: teléfono que gira con las lecturas + guía de cómo sostenerlo
     const pantalla = Dom.crear("span", { texto: "Neutral" });
@@ -209,7 +214,7 @@ export class VistaTelefono {
     ]);
     simulador.hidden = true;
 
-    const izquierda = Dom.crear("div", { clase: "gestos-izq" }, [escenario, controles, botones, motivo, simulador]);
+    const izquierda = Dom.crear("div", { clase: "gestos-izq" }, [escenario, controles, botones, simulador]);
 
     // Estado y leyenda
     const estado = Dom.crear("dl", { clase: "gestos-estado" });
@@ -236,9 +241,14 @@ export class VistaTelefono {
       tr.insertCell().textContent = f.movimiento;
       tr.insertCell().textContent = f.comandos.map((n) => Dom.nombreLegible(n)).join(" / ");
     }
-    const derecha = Dom.crear("div", { clase: "gestos-der" }, [estado, ayuda, tabla]);
+    // Instrucciones plegables: en el celular no ocupan pantalla hasta que se piden
+    const instrucciones = Dom.crear("details", { clase: "tel-ayuda" }, [
+      Dom.crear("summary", { texto: "¿Cómo se mueve?" }), ayuda, tabla,
+    ]);
+    instrucciones.open = globalThis.matchMedia?.("(pointer: fine) and (min-width: 900px)").matches ?? false;
+    const derecha = Dom.crear("div", { clase: "gestos-der" }, [estado, motivo, instrucciones]);
 
-    dialogo.append(cabeza, Dom.crear("div", { clase: "gestos-cuerpo" }, [izquierda, derecha]));
+    dialogo.append(cabeza, girar, Dom.crear("div", { clase: "gestos-cuerpo" }, [izquierda, derecha]));
     document.body.append(dialogo);
 
     this.#el = {
