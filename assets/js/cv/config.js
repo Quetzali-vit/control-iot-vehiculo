@@ -45,8 +45,8 @@ export const UMBRALES = Object.freeze({
   inclinacionGiro: 28,        // θ ≥ 28 => GIRAR_IZQUIERDA, θ ≤ -28 => GIRAR_DERECHA
   histeresis: 8,              // grados extra para SALIR de la zona actual
   // Mano derecha
-  pinzaAbierta: 0.85,         // distancia 4–8 / palma ≥ 0.85 => ABRIR_PALA
-  pinzaCerrada: 0.3,          // distancia 4–8 / palma ≤ 0.30 => CERRAR_PALA
+  pinzaAbierta: 0.85,         // distancia 4–8 / palma ≥ 0.85 => GIRAR_DERECHA («L»)
+  pinzaCerrada: 0.3,          // distancia 4–8 / palma ≤ 0.30 => GIRAR_IZQUIERDA («OK»)
   pulgarVertical: 50,         // pulgar (2→4) a ≤ 50° de la vertical con puño => ENCENDER_APAGAR
 });
 
@@ -59,8 +59,8 @@ export const GESTO_A_COMANDO = Object.freeze({
   GIRAR_DERECHA: "GIRAR_DERECHA",
   SUBIR_BRAZO: "SUBIR_BRAZO",
   BAJAR_BRAZO: "BAJAR_BRAZO",
-  ABRIR_PALA: "ABRIR_PALA",
-  CERRAR_PALA: "CERRAR_PALA",
+  CABINA_DERECHA: "CABINA_DERECHA",
+  CABINA_IZQUIERDA: "CABINA_IZQUIERDA",
   SONIDO: "SONIDO",
   ENCENDER_APAGAR: "ENCENDER_APAGAR",
   DETENER: "DETENER",

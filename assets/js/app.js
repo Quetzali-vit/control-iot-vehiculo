@@ -30,6 +30,7 @@ import { EditorDemos } from "./ui/editor-demos.js";
 import { PanelGestos } from "./cv/panel-gestos.js";
 import { PanelGiroscopio } from "./sensores/panel-giroscopio.js";
 import { Dom } from "./utils/dom.js";
+import { NombresComando } from "./utils/nombres-comando.js";
 import { Errores } from "./utils/errores.js";
 
 // =====================================================================
@@ -68,7 +69,7 @@ class JoystickPlataforma {
     const disponibles = [];
     for (const [direccion, nombre] of Object.entries(this.#mapa)) {
       const marca = Dom.$(`${this.#base} .joy-marca[data-dir="${direccion}"]`);
-      const comando = catalogo.find((c) => c.nombre === nombre);
+      const comando = NombresComando.buscar(catalogo, nombre);
       marca.title = comando ? `${Dom.nombreLegible(comando.nombre)} (código ${comando.codigo})` : "Sin comando en el catálogo";
       marca.classList.toggle("ausente", !comando);
       if (comando) disponibles.push(direccion);

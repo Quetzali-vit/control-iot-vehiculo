@@ -5,6 +5,7 @@ import { CONFIG } from "../config.js";
 import { contexto } from "../estado/contexto.js";
 import { Errores } from "../utils/errores.js";
 import { Dom } from "../utils/dom.js";
+import { NombresComando } from "../utils/nombres-comando.js";
 
 export class CoordinadorComandos {
   #servicios;
@@ -40,7 +41,7 @@ export class CoordinadorComandos {
   // API pública
   // =================================================================
   porNombre(nombre) {
-    return this.#store.get().catalogo.find((c) => c.nombre === nombre);
+    return NombresComando.buscar(this.#store.get().catalogo, nombre);
   }
 
   solicitarPorNombre(nombre, fuente) {

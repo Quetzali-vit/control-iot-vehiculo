@@ -13,8 +13,8 @@ export const CONFIG = Object.freeze({
     derecha: "GIRAR_DERECHA",       // girar el volante a la derecha
     sacudirArriba: "SUBIR_BRAZO",   // sacudir hacia arriba
     sacudirAbajo: "BAJAR_BRAZO",    // sacudir hacia abajo
-    cabinaDerecha: "ABRIR_PALA",    // sacudir a la derecha (en pantalla: cabina derecha)
-    cabinaIzquierda: "CERRAR_PALA", // sacudir a la izquierda (en pantalla: cabina izquierda)
+    cabinaDerecha: "CABINA_DERECHA",     // sacudir a la derecha (en carritos viejos: ABRIR_PALA)
+    cabinaIzquierda: "CABINA_IZQUIERDA", // sacudir a la izquierda (en carritos viejos: CERRAR_PALA)
     detener: "DETENER",
   }),
 
@@ -62,6 +62,6 @@ export const LEYENDA = Object.freeze([
   { movimiento: "Girar como volante a la izquierda / derecha", comandos: ["GIRAR_IZQUIERDA", "GIRAR_DERECHA"] },
   { movimiento: "Arriba del teléfono lejos de ti / hacia ti", comandos: ["AVANZAR", "RETROCEDER"] },
   { movimiento: "Sacudir hacia arriba / abajo", comandos: ["SUBIR_BRAZO", "BAJAR_BRAZO"] },
-  { movimiento: "Sacudir a la derecha / izquierda", comandos: ["ABRIR_PALA", "CERRAR_PALA"] },
+  { movimiento: "Sacudir a la derecha / izquierda", comandos: ["CABINA_DERECHA", "CABINA_IZQUIERDA"] },
   { movimiento: "Teléfono recto o fuera de horizontal", comandos: ["DETENER"] },
 ]);

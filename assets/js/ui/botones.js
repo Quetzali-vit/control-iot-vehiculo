@@ -2,6 +2,7 @@
 // Todos llaman al mismo coordinador que los joysticks.
 import { CONFIG } from "../config.js";
 import { Dom } from "../utils/dom.js";
+import { NombresComando } from "../utils/nombres-comando.js";
 
 export class Botones {
   // Iconos; un comando desconocido usa uno genérico
@@ -37,12 +38,13 @@ export class Botones {
   static NOMBRE_POTENCIA = "ENCENDER_APAGAR";
   static NOMBRE_SONIDO = "SONIDO";
 
+  // Con los nombres equivalentes: un carrito con ABRIR_PALA tampoco lo dibuja como botón
   static NOMBRES_JOYSTICK = new Set([
     ...Object.values(CONFIG.JOYSTICK),
     ...Object.values(CONFIG.JOYSTICK_BRAZO),
     CONFIG.COMANDO_DETENER,
     ...CONFIG.COMANDOS_OCULTOS,
-  ]);
+  ].flatMap((nombre) => NombresComando.variantes(nombre)));
 
   #store;
   #coordinador;
@@ -116,7 +118,7 @@ export class Botones {
    * @returns {boolean} false si ese botón no existe o está deshabilitado
    */
   pulsarPorNombre(nombre) {
-    const comando = this.#store.get().catalogo.find((c) => c.nombre === nombre);
+    const comando = NombresComando.buscar(this.#store.get().catalogo, nombre);
     const boton = comando && this.#contenedor.querySelector(`.boton-comando[data-codigo="${comando.codigo}"]`);
     if (!boton || boton.disabled) return false;
     this.#pulsar(boton, comando);

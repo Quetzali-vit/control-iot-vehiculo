@@ -29,8 +29,8 @@ export const CONFIG = Object.freeze({
   JOYSTICK_BRAZO: Object.freeze({
     arriba: "SUBIR_BRAZO",
     abajo: "BAJAR_BRAZO",
-    izquierda: "ABRIR_PALA",
-    derecha: "CERRAR_PALA",
+    izquierda: "CABINA_DERECHA",   // en carritos viejos: ABRIR_PALA (ver utils/nombres-comando.js)
+    derecha: "CABINA_IZQUIERDA",   // en carritos viejos: CERRAR_PALA
   }),
   COMANDO_DETENER: "DETENER",
 
