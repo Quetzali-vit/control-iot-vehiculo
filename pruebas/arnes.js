@@ -14,7 +14,7 @@ const API = "https://quetzali-iot.duckdns.org";
 class DatosSimulados {
   static comandos = [
     ["AVANZAR", 1], ["RETROCEDER", 2], ["GIRAR_IZQUIERDA", 3], ["GIRAR_DERECHA", 4], ["SUBIR_BRAZO", 5],
-    ["BAJAR_BRAZO", 6], ["ABRIR_PALA", 7], ["CERRAR_PALA", 8], ["DETENER", 9], ["ENCENDER_APAGAR", 10],
+    ["BAJAR_BRAZO", 6], ["CABINA_DERECHA", 7], ["CABINA_IZQUIERDA", 8], ["DETENER", 9], ["ENCENDER_APAGAR", 10],
     ["SONIDO", 12], ["LUZ", 13], ["AVANZAR_GIRO_IZQUIERDA", 14],
   ].map(([nombre, codigo], i) => ({ id_comando: 24 + i, id_vehiculo: 1, nombre, codigo, descripcion: null, activo: true }));
 
