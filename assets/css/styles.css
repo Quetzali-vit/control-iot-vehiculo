@@ -78,7 +78,9 @@ h1, h2 { font-family: var(--f-titulo); font-weight: 700; }
   width: 100%;
   margin: 0 auto;
 }
-main { min-height: 0; }
+main { min-height: 0; min-width: 0; }
+/* La columna nunca crece más que la pantalla (celular, tableta o laptop chica) */
+.app, #vista-control { grid-template-columns: minmax(0, 1fr); }
 .vista { height: 100%; min-height: 0; }
 .vista[hidden] { display: none; }
 #vista-control { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
@@ -145,6 +147,9 @@ main { min-height: 0; }
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
 }
 .estado-principal { min-width: 0; }
+/* Si no cabe todo en una línea (tableta), la parte derecha baja a un segundo renglón en vez de aplastar el estado */
+.estado-panel { flex-wrap: wrap; row-gap: 6px; }
+.estado-principal { min-width: min(13rem, 100%); }
 .estado-et { display: none; }
 .estado-grande {
   font-family: var(--f-titulo);
@@ -756,8 +761,6 @@ body:not([data-vista="control"]) .detener-flotante { display: inline-flex; }
 /* Celular: nada puede ensanchar la página más que la pantalla. La franja de estado queda
    en dos renglones: el estado arriba y, abajo, energía + Gestos + Giroscopio repartidos. */
 @media (max-width: 600px) {
-  .app, #vista-control { grid-template-columns: minmax(0, 1fr); }
-  main { min-width: 0; }
   .estado-panel { flex-wrap: wrap; row-gap: 6px; }
   .estado-principal { flex: 1 1 100%; }
   .estado-lado { flex: 1 1 100%; min-width: 0; gap: 6px; }
