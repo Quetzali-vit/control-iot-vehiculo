@@ -74,6 +74,23 @@
 .gestos-leyenda .mano-ambas { color: var(--falla); }
 
 @media (max-width: 860px) {
-  .gestos-cuerpo { grid-template-columns: 1fr; }
+  .gestos-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .btn-gesto.detener { margin-left: 0; width: 100%; }
+}
+
+/* Celular: la tabla de gestos cabe en la ventana. Cada fila queda con el dibujo a la izquierda
+   y, a su derecha, la mano arriba y la acción abajo; las combinaciones (sin dibujo) a todo lo ancho. */
+@media (max-width: 600px) {
+  .gestos-der { min-width: 0; }
+  .gestos-leyenda, .gestos-leyenda tbody { display: block; }
+  .gestos-leyenda tr {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center;
+    padding: 5px 0; border-top: 1px solid var(--borde);
+  }
+  .gestos-leyenda td { padding: 0; border-top: 0; }
+  .gestos-leyenda td:first-child { width: auto; }
+  .gestos-leyenda td:first-child:nth-last-child(3) { grid-row: span 2; }
+  .gestos-leyenda td:first-child:nth-last-child(2),
+  .gestos-leyenda td:first-child:nth-last-child(2) ~ td { grid-column: 1 / -1; }
+  .gestos-leyenda td:last-child { white-space: normal; overflow-wrap: anywhere; }
 }

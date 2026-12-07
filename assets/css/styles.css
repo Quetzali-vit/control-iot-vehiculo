@@ -753,6 +753,25 @@ body:not([data-vista="control"]) .detener-flotante { display: inline-flex; }
   .estado-panel { gap: 8px; padding-inline: 12px; }
 }
 
+/* Celular: nada puede ensanchar la página más que la pantalla. La franja de estado queda
+   en dos renglones: el estado arriba y, abajo, energía + Gestos + Giroscopio repartidos. */
+@media (max-width: 600px) {
+  .app, #vista-control { grid-template-columns: minmax(0, 1fr); }
+  main { min-width: 0; }
+  .estado-panel { flex-wrap: wrap; row-gap: 6px; }
+  .estado-principal { flex: 1 1 100%; }
+  .estado-lado { flex: 1 1 100%; min-width: 0; gap: 6px; }
+  .estado-lado .btn-gestos { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 5px 8px; }
+  .estado-lado .btn-gestos span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* Celular muy angosto (320–360 px): Gestos y Giroscopio sin ícono para que quepa su texto */
+@media (max-width: 360px) {
+  .estado-lado { gap: 5px; }
+  .estado-lado .btn-gestos { padding: 5px 7px; }
+  .estado-lado .btn-gestos .bi { display: none; }
+}
+
 /* Pantallas bajas (celular chico, laptop con barras del navegador): se compacta todo */
 @media (max-height: 700px) {
   :root { --nav-alto: 50px; }

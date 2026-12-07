@@ -222,6 +222,11 @@ body[data-solo-monitoreo="si"] .mando { opacity: 0.55; }
   .catalogo-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dos-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+/* Celular: un bloque nunca es más ancho que la pantalla; las tablas se desplazan dentro de su caja */
+@media (max-width: 600px) {
+  .bloque { grid-template-columns: minmax(0, 1fr); }
+  .bloque > * { min-width: 0; }
+}
 @media (max-width: 480px) {
   .cuenta-nombre { display: none; }
   .sel-vehiculo { max-width: 52vw; }
