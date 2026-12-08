@@ -98,7 +98,8 @@ Todo el frontend está escrito con **clases de JavaScript (ES2022)**: no hay fun
 | Vista | `Indicadores`, `Mensajes`, `Botones`, `PanelDemo`, `VistaMonitoreo`, `PantallaAcceso`, `Cuenta`, `MisVehiculos`, `EditorDemos`, `VistaAdmin` |
 | Gestos (5.1) | `PanelGestos`, `Camara`, `DetectorManos`, `MotorGestos`, `GeometriaMano`, `ControladorComandos`, `Leyenda` |
 | Giroscopio (5.2) | `PanelGiroscopio`, `VistaGiroscopio`, `PantallaActiva`, `SensorManager`, `SimulatedSensorSource`, `VolanteEngine`, `GravityProjector`, `ShakeEngine`, `CommandController` |
-| Compartido por gestos y giroscopio | `AdaptadorCoordinador` (`assets/js/control/adaptador-coordinador.js`) |
+| Voz con IA (5.3) | `PanelVoz`, `Oyente`, `ClienteVoz`, `ArmadorPlan`, `Calibracion`, `EjecutorVoz` |
+| Compartido por gestos, giroscopio y voz | `AdaptadorCoordinador` (`assets/js/control/adaptador-coordinador.js`) |
 | Utilidades | `Dom`, `Fechas`, `Errores` (métodos estáticos) |
 
 Principios aplicados: **encapsulamiento** (campos y métodos `#privados`), **composición** (`Plataforma` se compone de los demás objetos), **observador** (las vistas se suscriben al `Store`), **instancia única** para sesión, contexto y servicios, y **adaptador** (`AdaptadorCoordinador` conecta los gestos con el mismo coordinador que usan los botones).
@@ -269,3 +270,25 @@ de CONTROL (no pide iniciar sesión otra vez). Hay que abrir CONTROL en el naveg
 - En computadora aparece un **simulador** (deslizadores y botones de sacudida) para probar sin teléfono.
 - Si en el teléfono un sentido sale al revés, se cambia `INVERTIR_GIRO`, `INVERTIR_INCLINACION` o
   `INVERTIR_CABINA` en `assets/js/sensores/config.js`.
+
+## Control por voz (integración de la práctica 5.3)
+
+En la vista **Control** está el botón **«Voz»** (junto a Gestos y Giroscopio). Abre una ventana, a pantalla
+completa en el celular, para mover el carrito hablando.
+
+- Usa la **misma sesión y el mismo carrito** de CONTROL: el token va al servicio de voz de la práctica 5.3
+  (`POST https://quetzali-iot.duckdns.org/voice/interpret`, Groq: Whisper + chat). Las claves de la IA
+  viven solo en el servidor.
+- **Micrófono:** en Chrome, Edge y Safari el navegador reconoce la frase y basta decir la orden
+  («avanza», «haz un cuadrado»); por dentro se le antepone «carrito». En navegadores sin reconocimiento
+  se graba el audio (máx. 8 s) y hay que decir «carrito, …». También se puede **escribir** la orden.
+- La IA **propone** y la persona confirma con **«Mover el carrito»** (la propuesta caduca a los 30 s).
+  «Alto» / «detente» se obedece sin preguntar. Esc o **DETENER** cortan todo al momento.
+- Entiende órdenes sueltas, las **rutinas fijas** de `rutinas.json` de la práctica 5.3 (bailar, saludar,
+  cuadrado…) y lo que no está en el catálogo: la IA arma una **secuencia** con los movimientos del carrito.
+  Los giros en grados se convierten con «Tiempo para girar 90°» (en la ventana, «Ajustar los giros»).
+- Los comandos salen por el **mismo coordinador** (`AdaptadorCoordinador`, fuente «voz»): entre
+  movimientos distintos se manda DETENER y una pausa corta, y al terminar, DETENER. Si se pulsa DETENER
+  en CONTROL o se usa otro control, la secuencia se corta.
+- Código: `assets/js/voz/` y `assets/css/voz.css`. El banco de pruebas (`pruebas/arnes.html`) simula el
+  servicio de voz para probar sin la IA ni el carrito.

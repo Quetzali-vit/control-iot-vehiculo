@@ -29,6 +29,7 @@ import { MisVehiculos } from "./ui/mis-vehiculos.js";
 import { EditorDemos } from "./ui/editor-demos.js";
 import { PanelGestos } from "./cv/panel-gestos.js";
 import { PanelGiroscopio } from "./sensores/panel-giroscopio.js";
+import { PanelVoz } from "./voz/panel-voz.js";
 import { Dom } from "./utils/dom.js";
 import { NombresComando } from "./utils/nombres-comando.js";
 import { Errores } from "./utils/errores.js";
@@ -102,6 +103,7 @@ class Plataforma {
   #ultimoDetener = 0;
   #panelGestos = null;
   #panelGiroscopio = null;
+  #panelVoz = null;
   #botones;
   #editores = {};
   #vistaAdmin = null;
@@ -158,6 +160,7 @@ class Plataforma {
     this.#montarDetener();
     this.#montarGestos();
     this.#montarGiroscopio();
+    this.#montarVoz();
     this.#montarVistasPorRol();
     this.#montarNavegacion();
     this.#montarEstado();
@@ -285,6 +288,23 @@ class Plataforma {
         });
       }
       this.#panelGiroscopio.abrir();
+    });
+  }
+
+  // ----- Voz con IA (práctica 5.3): misma sesión, mismo carrito, mismo coordinador -----
+  #montarVoz() {
+    Dom.$("#btn-voz").addEventListener("click", () => {
+      if (!this.#panelVoz) {
+        this.#panelVoz = new PanelVoz({
+          coordinador: this.#coordinador,
+          store: this.#store,
+          obtenerToken: () => sesion.token(),
+          pulsarBoton: (nombre) => {
+            if (!this.#botones.pulsarPorNombre(nombre)) this.#avisar(`${Dom.nombreLegible(nombre)} no está disponible ahora.`, "aviso");
+          },
+        });
+      }
+      this.#panelVoz.abrir();
     });
   }
 

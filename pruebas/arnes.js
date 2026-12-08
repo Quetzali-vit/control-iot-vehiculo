@@ -122,11 +122,36 @@ class ApiSimulada {
     return [404, { detail: `Ruta no simulada: ${metodo} ${p}` }];
   }
 
+  /** Servicio de voz simulado: reglas mínimas con el mismo contrato que /voice/interpret. */
+  static async voz(formulario, registro) {
+    const texto = String(formulario.get("texto") ?? "").toLowerCase();
+    registro.push(`POST /voice/interpret texto=${texto}`);
+    await new Promise((r) => setTimeout(r, 30));
+    const base = { transcripcion: texto, proveedor: "groq", modelo: "simulado", latencia_ms: 30, motivo: null };
+    const r = (extra) => new Response(JSON.stringify({ ...base, ...extra }), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (!/\bcarrito\b/.test(texto)) return r({ valido: false, codigo: null, duracion_ms: 500, motivo: "No dijiste «carrito»" });
+    if (/alto|detente/.test(texto)) return r({ valido: true, codigo: "DETENER", duracion_ms: 500 });
+    if (/cuadrado/.test(texto)) return r({ valido: true, codigo: "RUTINA_CUADRADO", duracion_ms: 700 });
+    if (/tri[aá]ngulo/.test(texto)) {
+      const pasos = [0, 1, 2].flatMap(() => [{ comando: "AVANZAR", ms: 1500 }, { comando: "GIRAR_DERECHA", grados: 120 }]);
+      return r({ valido: true, codigo: "SECUENCIA", duracion_ms: 700, titulo: "Triángulo", pasos });
+    }
+    if (/bocina|sonido/.test(texto)) return r({ valido: true, codigo: "SONIDO", duracion_ms: 500 });
+    if (/avanza|adelante/.test(texto)) return r({ valido: true, codigo: "AVANZAR", duracion_ms: 1000 });
+    if (/vuela/.test(texto)) return r({ valido: false, codigo: null, duracion_ms: 500, motivo: "No puedo volar: solo avanzo, giro y muevo la pala." });
+    return r({ valido: false, codigo: null, duracion_ms: 500, motivo: "La IA no reconoció una orden del catálogo" });
+  }
+
   instalar() {
     const api = this;
     window.fetch = async (url, opciones = {}) => {
       const ruta = String(url).replace(API, "");
       const metodo = opciones.method || "GET";
+      if (String(url).includes("/voice/interpret")) return ApiSimulada.voz(opciones.body, api.registro);
+      if (String(url).includes("rutinas.json")) {
+        const pasos = [["AVANZAR", 1500], ["GIRAR_DERECHA", { grados: 90 }]];
+        return new Response(JSON.stringify({ version: 2, rutinas: [{ nombre: "RUTINA_CUADRADO", titulo: "Hacer un cuadrado", pasos: [...pasos, ...pasos, ...pasos, ...pasos] }] }), { status: 200 });
+      }
       const cuerpo = opciones.body ? JSON.parse(opciones.body) : undefined;
       api.registro.push(`${metodo} ${ruta}${cuerpo ? " " + JSON.stringify(cuerpo) : ""}`);
       await new Promise((r) => setTimeout(r, 5));

@@ -759,12 +759,17 @@ body:not([data-vista="control"]) .detener-flotante { display: inline-flex; }
 }
 
 /* Celular: nada puede ensanchar la página más que la pantalla. La franja de estado queda
-   en dos renglones: el estado arriba y, abajo, energía + Gestos + Giroscopio repartidos. */
+   en renglones: el estado arriba, luego energía y, abajo, Gestos + Giroscopio + Voz repartidos. */
 @media (max-width: 600px) {
   .estado-panel { flex-wrap: wrap; row-gap: 6px; }
   .estado-principal { flex: 1 1 100%; }
-  .estado-lado { flex: 1 1 100%; min-width: 0; gap: 6px; }
-  .estado-lado .btn-gestos { flex: 1 1 auto; min-width: 0; justify-content: center; padding: 5px 8px; }
+  /* Con tres botones (Gestos, Giroscopio, Voz): energía en un renglón y los tres repartidos abajo */
+  .estado-lado {
+    flex: 1 1 100%; min-width: 0; gap: 6px;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .estado-lado > :not(.btn-gestos) { grid-column: 1 / -1; justify-self: start; }
+  .estado-lado .btn-gestos { min-width: 0; justify-content: center; gap: 4px; padding: 5px 6px; font-size: .85rem; }
   .estado-lado .btn-gestos span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 

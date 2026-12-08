@@ -1,0 +1,93 @@
+/* Control por VOZ (práctica 5.3 integrada en CONTROL).
+   La ventana reutiliza el marco de la de gestos (gestos.css); aquí va lo propio. */
+
+.btn-voz { border-color: rgba(192, 132, 252, .6); background: rgba(192, 132, 252, .14); color: #d8b4fe; }
+.btn-voz:hover { background: rgba(192, 132, 252, .26); }
+
+/* Micrófono grande + lo que se escuchó */
+.voz-escenario {
+  display: flex; align-items: center; gap: 18px; padding: 18px;
+  border: 1px solid var(--borde); border-radius: 14px; background: #050912;
+}
+.voz-mic {
+  flex: none; width: 112px; height: 112px; border-radius: 50%;
+  display: grid; place-content: center; justify-items: center; gap: 4px;
+  border: 2px solid rgba(192, 132, 252, .7); background: radial-gradient(circle at 35% 30%, #a855f7, #581c87);
+  color: #fff; font-weight: 700; font-size: .95rem; cursor: pointer;
+  box-shadow: 0 0 0 0 rgba(192, 132, 252, .5); transition: transform .12s, box-shadow .2s;
+}
+.voz-mic .bi { font-size: 2.2rem; line-height: 1; }
+.voz-mic:hover:not(:disabled) { transform: scale(1.04); }
+.voz-mic:focus-visible { outline: 3px solid var(--ambar-claro); outline-offset: 3px; }
+.voz-mic:disabled { opacity: .45; cursor: not-allowed; }
+.voz-mic[data-estado="escuchando"] {
+  background: radial-gradient(circle at 35% 30%, #f87171, #991b1b); border-color: #fca5a5;
+  animation: voz-pulso 1.2s ease-out infinite;
+}
+.voz-mic[data-estado="pensando"] { background: radial-gradient(circle at 35% 30%, #64748b, #1e293b); border-color: var(--borde); }
+@keyframes voz-pulso {
+  0% { box-shadow: 0 0 0 0 rgba(248, 113, 113, .55); }
+  100% { box-shadow: 0 0 0 22px rgba(248, 113, 113, 0); }
+}
+
+.voz-oido-caja { flex: 1 1 auto; min-width: 0; }
+.voz-et { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); }
+.voz-oido { margin: 4px 0 6px; font-size: 1.15rem; font-weight: 700; color: var(--ambar-claro); overflow-wrap: anywhere; min-height: 1.5em; }
+.voz-pista { margin: 0; font-size: .85rem; color: var(--suave); }
+
+/* Escribir la orden */
+.voz-escribir { display: flex; gap: 8px; margin-top: 10px; }
+.voz-escribir .voz-texto { flex: 1 1 auto; min-width: 0; }
+
+/* Propuesta de la IA */
+.voz-propuesta {
+  margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid rgba(192, 132, 252, .55); background: rgba(192, 132, 252, .08);
+}
+.voz-propuesta[hidden] { display: none; }
+.voz-prop-titulo { margin: 2px 0; font-size: 1.2rem; font-weight: 700; }
+.voz-prop-pasos { margin: 0 0 4px; color: var(--ambar-claro); font-size: .92rem; overflow-wrap: anywhere; }
+.voz-prop-oido { margin: 0 0 8px; color: var(--suave); font-size: .85rem; }
+.voz-prop-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.voz-progreso { min-height: 1.3em; margin: 8px 0 0; font-weight: 700; color: var(--ok); }
+.voz-progreso:empty { display: none; }
+.voz-motivo[data-tono="ok"] { color: var(--ok); }
+.voz-motivo[data-tono="error"] { color: var(--falla); }
+
+.gestos-estado dd[data-estado="ESCUCHANDO"] { color: var(--falla); }
+.gestos-estado dd[data-estado="PENSANDO"], .gestos-estado dd[data-estado="PROPUESTA"] { color: var(--espera); }
+.gestos-estado dd[data-estado="MOVIENDO"], .gestos-estado dd[data-estado="LISTO"] { color: var(--ok); }
+
+.voz-leyenda td:first-child { width: auto; white-space: nowrap; color: var(--ambar-claro); font-weight: 700; }
+.voz-leyenda td:last-child { white-space: normal; color: var(--suave); font-weight: 500; }
+.voz-ajustes { margin-top: 8px; }
+.voz-giro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.voz-giro label { font-size: .88rem; color: var(--suave); }
+.voz-giro input { width: 110px; }
+
+/* Celular: la ventana ocupa toda la pantalla, como la del giroscopio */
+@media (max-width: 900px) {
+  .voz-ventana {
+    position: fixed; inset: 0; margin: 0;
+    width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+    border: 0; border-radius: 0; box-shadow: none;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  .voz-ventana .gestos-cabeza { align-items: center; margin-bottom: 8px; }
+  .voz-ventana .gestos-cabeza h2 { font-size: 1.2rem; }
+  .voz-ventana .gestos-sub { display: none; }
+  .voz-ventana .gestos-cuerpo { grid-template-columns: 1fr; gap: 10px; }
+  .voz-escenario { padding: 12px; gap: 12px; }
+  .voz-mic { width: 88px; height: 88px; font-size: .85rem; }
+  .voz-mic .bi { font-size: 1.8rem; }
+  .voz-ventana .btn-gesto { min-height: 44px; }
+  .voz-ventana .btn-gesto.detener { width: 100%; justify-content: center; margin-left: 0; }
+  .voz-prop-botones .btn-gesto { flex: 1 1 auto; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voz-mic, .voz-mic[data-estado="escuchando"] { animation: none; transition: none; }
+}
