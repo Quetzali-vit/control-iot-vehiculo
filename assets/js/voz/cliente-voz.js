@@ -85,6 +85,8 @@ export class ClienteVoz {
       504: ["timeout", "La IA no respondió a tiempo."],
     };
     const [tipo, mensaje] = textos[respuesta.status] ?? ["proveedor", "El servicio de voz tuvo un problema."];
+    // Límite de la IA: el servidor ya dice cuál (por minuto o del día) y en cuánto tiempo se renueva
+    if (respuesta.status === 429 && detalle) throw new ErrorVoz(datos?.tipo || tipo, detalle, 429);
     throw new ErrorVoz(tipo, detalle && respuesta.status !== 401 ? `${mensaje} (${detalle})` : mensaje, respuesta.status);
   }
 }
