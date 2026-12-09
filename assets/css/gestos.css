@@ -94,3 +94,82 @@
   .gestos-leyenda td:first-child:nth-last-child(2) ~ td { grid-column: 1 / -1; }
   .gestos-leyenda td:last-child { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ===== Celular acostado o parado: la ventana ocupa la pantalla y NO se desliza =====
+   Todo sigue a la vista: la cámara toma el espacio que sobra y la tabla de manos
+   se vuelve tarjetitas en 2 columnas (dibujo, mano, comando y cómo poner la mano). */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
+  .gestos-ventana[open] {
+    position: fixed; inset: 0; margin: 0; width: 100vw; height: 100vh; height: 100dvh;
+    max-width: none; max-height: none; padding: 6px 8px; border: 0; border-radius: 0;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .gestos-cabeza { flex: none; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .gestos-cabeza > div { min-width: 0; }
+  .gestos-cabeza h2 { font-size: 1rem; }
+  .gestos-sub { font-size: .64rem; line-height: 1.2; }
+  .gestos-cerrar { flex: none; padding: 3px 8px; font-size: .8rem; }
+
+  .gestos-cuerpo { flex: 1; min-height: 0; gap: 6px; }
+  .gestos-izq { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
+  .gestos-escenario { aspect-ratio: auto; min-height: 0; height: 100%; }
+  .gestos-controles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+  .btn-gesto, .gestos-envio {
+    min-height: 32px; padding: 3px 8px; font-size: .76rem; justify-content: center; gap: 5px;
+  }
+  .btn-gesto.detener { margin: 0; width: auto; min-width: 0; font-size: .85rem; letter-spacing: .06em; }
+  .gestos-envio .form-check-input { width: 2em; height: 1.05em; }
+  .gestos-motivo {
+    min-height: 1.2em; margin: 2px 0 0; font-size: .68rem; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .gestos-der { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .gestos-estado {
+    flex: none; grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+    gap: 0 6px; margin: 0 0 3px; font-size: .66rem; line-height: 1.3;
+  }
+  .gestos-estado dd { overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gestos-ayuda { flex: none; margin: 0 0 3px; font-size: .62rem; line-height: 1.2; }
+
+  .gestos-leyenda { flex: 1; min-height: 0; display: block; font-size: .6rem; line-height: 1.15; }
+  .gestos-leyenda tbody {
+    display: grid; height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr); gap: 3px;
+  }
+  .gestos-leyenda tr {
+    display: grid; min-height: 0; overflow: hidden; padding: 2px 4px; column-gap: 5px; align-content: center;
+    grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "dib mano cmd" "dib gesto gesto";
+    border: 1px solid var(--borde); border-radius: 8px; background: rgba(255, 255, 255, .02);
+  }
+  .gestos-leyenda td { padding: 0; border: 0; }
+  .gestos-leyenda td:first-child { grid-area: dib; width: auto; align-self: center; }
+  .gestos-leyenda td:nth-child(2) { display: contents; }
+  .gestos-leyenda td:nth-child(2) strong { grid-area: mano; }
+  .gestos-leyenda td:nth-child(2) span { grid-area: gesto; }
+  .gestos-leyenda td:last-child { grid-area: cmd; font-size: .58rem; white-space: nowrap; }
+  .gestos-leyenda canvas { width: 30px !important; height: 30px !important; border-radius: 6px; }
+}
+
+/* Parado: cámara arriba (lo que sobre), abajo estado y tarjetas de manos */
+@media (orientation: portrait) and (max-width: 600px) {
+  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .gestos-leyenda tbody { grid-auto-rows: auto; }
+}
+
+/* Acostado: cámara a la izquierda, estado y tarjetas de manos a la derecha */
+@media (orientation: landscape) and (max-height: 500px) {
+  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+}
+
+/* Acostado en pantallas muy bajitas: letras y dibujos un poco más chicos para que no se corte nada */
+@media (orientation: landscape) and (max-height: 340px) {
+  .gestos-sub { display: none; }
+  .gestos-estado { font-size: .6rem; line-height: 1.2; }
+  .gestos-ayuda { font-size: .56rem; line-height: 1.1; }
+  .gestos-leyenda { font-size: .54rem; line-height: 1.05; }
+  .gestos-leyenda td:last-child { font-size: .52rem; }
+  .gestos-leyenda tr { padding: 1px 4px; }
+  .gestos-leyenda canvas { width: 24px !important; height: 24px !important; }
+  .btn-gesto, .gestos-envio { min-height: 28px; font-size: .7rem; white-space: nowrap; }
+}
