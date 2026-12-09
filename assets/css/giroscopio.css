@@ -109,6 +109,36 @@
   .giroscopio-ventana .gestos-estado { gap: 2px 10px; font-size: .84rem; }
 }
 
+/* Celular en HORIZONTAL: la ventana NO se desliza. Todo cabe en la pantalla;
+   el dibujo del teléfono se ajusta al espacio que sobra y «¿Cómo se mueve?»
+   se desliza solo dentro de su recuadro (la ventana no). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .giroscopio-ventana[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .giroscopio-ventana .gestos-cabeza { flex: none; }
+  .giroscopio-ventana .gestos-cuerpo { flex: 1; min-height: 0; }
+  .giroscopio-ventana .gestos-izq { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; }
+  .giroscopio-ventana .tel-escenario { min-height: 0; overflow: hidden; }
+  .giroscopio-ventana .tel-escena { align-self: stretch; }
+  .giroscopio-ventana .tel-guia { align-self: stretch; display: flex; align-items: center; min-height: 0; }
+  .giroscopio-ventana .tel-guia-svg { max-height: 100%; }
+  .giroscopio-ventana .gestos-controles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .giroscopio-ventana .btn-gesto, .giroscopio-ventana .gestos-envio {
+    min-height: 36px; padding: 2px 5px; font-size: .74rem; gap: 4px; line-height: 1.05; text-align: center;
+  }
+  .giroscopio-ventana .gestos-controles .bi { flex: none; }
+  .giroscopio-ventana .btn-gesto.detener { font-size: .85rem; letter-spacing: .05em; }
+  .giroscopio-ventana .gestos-envio .form-check-input { width: 2em; height: 1.05em; }
+  .giroscopio-ventana .gestos-motivo { margin-top: 4px; min-height: 1.2em; font-size: .75rem; }
+  .giroscopio-ventana .gestos-der { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .giroscopio-ventana .gestos-estado { flex: none; font-size: .78rem; line-height: 1.25; }
+  .giroscopio-ventana .tel-ayuda { flex: none; min-height: 0; }
+  .giroscopio-ventana .tel-ayuda[open] {
+    flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
+    padding: 0 6px 6px; border: 1px solid var(--borde); border-radius: 10px;
+  }
+  .giroscopio-ventana .tel-ayuda[open] summary { position: sticky; top: 0; background: #0b1120; z-index: 1; }
+}
+
 @media (max-width: 860px) and (min-height: 521px) {
   .tel-sim-campo { grid-template-columns: 1fr; gap: 2px; }
 }
