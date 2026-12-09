@@ -142,18 +142,20 @@ export class PanelGemelo {
     const bVista = boton("gem-hbtn", "", "bi-bullseye", { "aria-label": "Restablecer vista (solo la cámara)", title: "Restablecer vista (solo la cámara)" });
     const bModelo = boton("gem-hbtn", "", "bi-arrow-counterclockwise", { "aria-label": "Pose inicial del modelo (no mueve el carrito)", title: "Pose inicial del modelo (no mueve el carrito)" });
     const bPantalla = boton("gem-hbtn", "", "bi-arrows-fullscreen", { "aria-label": "Pantalla completa", title: "Pantalla completa" });
-    herramientas.append(bMas, bMenos, bVista, bModelo, bPantalla);
+    const bInfo = boton("gem-hbtn", "", "bi-info-circle", { "aria-label": "Detalles del gemelo", title: "Detalles: estado, latencia y modelo", "aria-expanded": "false" });
+    herramientas.append(bMas, bMenos, bVista, bModelo, bPantalla, bInfo);
     const stopEscena = boton("gem-stop", "STOP", "bi-stop-fill", { "aria-label": "STOP: detener modelo y carrito" });
-    const escena = c("div", { clase: "gem-escena" }, [carga, insignias, herramientas, stopEscena]);
+    const ultimoLinea = c("p", { clase: "gem-ultimo", atributos: { "aria-live": "polite" } });
 
-    // ---- Panel lateral ----
+    // ---- Modo (va con los mandos) ----
     const segDemo = c("button", { clase: "gem-seg", texto: "DEMO", atributos: { type: "button", "aria-pressed": "true" } });
     const segReal = c("button", { clase: "gem-seg", texto: "REAL", atributos: { type: "button", "aria-pressed": "false" } });
-    const bArmar = boton("gem-armar", "Rearmar REAL", "bi-arrow-repeat");
+    const bArmar = boton("gem-armar", "Rearmar", "bi-arrow-repeat");
     const modoTxt = c("p", { clase: "gem-nota" });
     const vehiculo = c("p", { clase: "gem-vehiculo" });
-    const secModo = this.#seccion("Modo", [c("div", { clase: "gem-segs", atributos: { role: "group", "aria-label": "Modo" } }, [segDemo, segReal]),
-      bArmar, modoTxt, vehiculo]);
+    const filaModo = c("div", { clase: "gem-modo-fila" }, [
+      c("div", { clase: "gem-segs", atributos: { role: "group", "aria-label": "Modo" } }, [segDemo, segReal]), bArmar]);
+    const secModo = this.#seccion("Modo", [modoTxt, vehiculo]);
 
     const ind = c("div", { clase: "gem-inds" });
     const chip = (t) => {
@@ -170,8 +172,9 @@ export class PanelGemelo {
     const bVoz = boton("gem-fuente", "Voz (IA)", "bi-mic-fill");
     fuentes.append(bGestos, bGiro, bVoz);
     const pad = c("div", { clase: "gem-pad" });
-    const secMando = this.#seccion("Mandos del gemelo", [pad, fuentes,
-      c("p", { clase: "gem-nota", texto: "Cada botón sostiene el movimiento 4 s, como el ESP32. Esc o STOP lo cortan. Una entrada a la vez: al cambiar, primero STOP." })]);
+    const mandos = c("div", { clase: "gem-mandos", atributos: { "aria-label": "Mandos del gemelo" } }, [filaModo, pad, fuentes]);
+    const secAyuda = this.#seccion("Mandos", [c("p", { clase: "gem-nota",
+      texto: "Cada botón sostiene el movimiento 4 s, como el ESP32. Esc o STOP lo cortan. Una entrada a la vez: al cambiar, primero STOP. El carrito hace un movimiento a la vez." })]);
 
     const dl = c("dl", { clase: "gem-datos" });
     const dato = (t) => {
@@ -190,12 +193,23 @@ export class PanelGemelo {
     const jer = c("ul", { clase: "gem-jer" });
     const secModelo = this.#seccion("Modelo", [aviso, c("details", {}, [c("summary", { texto: "Jerarquía y articulaciones" }), jer])]);
 
-    const panel = c("aside", { clase: "gem-panel", atributos: { "aria-label": "Panel del gemelo" } },
-      [secModo, secInd, secMando, secEstado, secModelo]);
-    contenedor.replaceChildren(c("div", { clase: "gem" }, [escena, panel]));
+    // Detalles: panel flotante sobre el 3D (se abre con «i»), con su propio deslizamiento
+    const cerrarDet = boton("gem-hbtn gem-det-cerrar", "", "bi-x-lg", { "aria-label": "Cerrar detalles" });
+    const detalles = c("aside", { clase: "gem-detalles", atributos: { "aria-label": "Detalles del gemelo" } },
+      [cerrarDet, secModo, secInd, secEstado, secAyuda, secModelo]);
+    detalles.hidden = true;
+    const escena = c("div", { clase: "gem-escena" }, [carga, insignias, herramientas, ultimoLinea, stopEscena, detalles]);
+    contenedor.replaceChildren(c("div", { clase: "gem" }, [escena, mandos]));
 
     Object.assign(this.#el, { carga, escena, insModo, insPose, segDemo, segReal, bArmar, modoTxt, vehiculo, chips, pad,
-      datos, aviso, jer, bPantalla, bGestos, bGiro, bVoz });
+      datos, aviso, jer, bPantalla, bGestos, bGiro, bVoz, ultimoLinea });
+
+    const alternarDetalles = (abrir = detalles.hidden) => {
+      detalles.hidden = !abrir;
+      bInfo.setAttribute("aria-expanded", String(abrir));
+    };
+    bInfo.addEventListener("click", () => alternarDetalles());
+    cerrarDet.addEventListener("click", () => alternarDetalles(false));
 
     // ---- Eventos ----
     bMas.addEventListener("click", () => this.#visor.zoom(0.8));
@@ -357,6 +371,10 @@ export class PanelGemelo {
     if (real && u?.latenciaRestMs != null) lat.push(`REST→WSS ${u.latenciaRestMs} ms`);
     if (real && this.#latRenderMs != null) lat.push(`WSS→pantalla ${this.#latRenderMs} ms`);
     d.latencia.textContent = lat.join(" · ") || "—";
+    const enCurso = this.#cinematica.activo;
+    el.ultimoLinea.textContent = o
+      ? `${enCurso ? "▶ " : ""}${Dom.nombreLegible(o.nombre)} → ${o.destino === "simulador" ? "simulador" : "carrito"}${lat.length ? ` · ${lat[lat.length - 1]}` : ""}`
+      : "Último comando: —";
     const g = this.#sync.estado.guardado;
     d.guardado.textContent = g ? `${g.nombre ? Dom.nombreLegible(g.nombre) : "—"} (no se reproduce)` : "—";
     const p = this.#cinematica.pose;

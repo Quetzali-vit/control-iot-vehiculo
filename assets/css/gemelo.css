@@ -1,17 +1,29 @@
 /* =========================================================================
    Gemelo digital 3D (práctica 5.4). Solo estilos nuevos con prefijo gem-:
    no cambia nada de CONTROL.
+   Una sola pantalla, sin deslizar: el 3D ocupa lo que sobra y los mandos van
+   abajo (vertical) o a la derecha (horizontal).
    ========================================================================= */
 
 .vista-gemelo { min-height: 0; overflow: hidden; }
 .gemelo-contenedor { height: 100%; min-height: 0; }
 
+/* En esta vista el STOP vive dentro del 3D: el DETENER flotante no tapa los mandos */
+body[data-vista="gemelo"] .detener-flotante { display: none; }
+
 .gem {
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
-  gap: var(--margen);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+/* Horizontal (celular acostado, tableta, laptop): 3D a la izquierda, mandos a la derecha */
+@media (min-aspect-ratio: 5/4) {
+  .gem { grid-template-columns: minmax(0, 1fr) clamp(250px, 36%, 380px); grid-template-rows: minmax(0, 1fr); }
+  .gem-mandos { align-content: center; }
 }
 
 /* ----- Escena ----- */
@@ -19,7 +31,7 @@
   position: relative;
   min-height: 0;
   border: 1px solid var(--borde);
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background: #0b1020;
 }
@@ -31,9 +43,9 @@
   color: var(--suave); font-weight: 600;
 }
 
-.gem-insignias { position: absolute; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.gem-insignias { position: absolute; top: 8px; left: 8px; right: 52px; display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
 .gem-ins {
-  padding: 4px 10px; border-radius: 999px; font: 600 0.74rem/1.3 var(--f-cuerpo); letter-spacing: 0.03em;
+  padding: 3px 9px; border-radius: 999px; font: 600 0.7rem/1.3 var(--f-cuerpo); letter-spacing: 0.03em;
   background: rgba(7, 10, 18, 0.72); border: 1px solid var(--borde); color: var(--texto); backdrop-filter: blur(6px);
 }
 .gem-ins[data-modo="DEMO"] { color: var(--cian); border-color: rgba(60, 214, 255, 0.45); }
@@ -41,89 +53,103 @@
 .gem-ins[data-modo="ARMADO"] { color: #fff; background: rgba(255, 59, 74, 0.85); border-color: var(--rojo); }
 .gem-ins-pose[data-tono="mal"] { color: var(--falla); border-color: rgba(255, 77, 94, 0.5); }
 
-.gem-herr { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
+.gem-herr { position: absolute; top: 8px; right: 8px; bottom: 56px; display: flex; flex-direction: column; flex-wrap: wrap-reverse; align-content: flex-start; gap: 5px; }
 .gem-hbtn {
-  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
-  border: 1px solid var(--borde); background: rgba(7, 10, 18, 0.72); color: var(--texto); font-size: 1rem;
+  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
+  border: 1px solid var(--borde); background: rgba(7, 10, 18, 0.72); color: var(--texto); font-size: 0.95rem;
   backdrop-filter: blur(6px);
 }
 .gem-hbtn span:empty { display: none; }
-.gem-hbtn:hover, .gem-hbtn:focus-visible { background: var(--vidrio-alto); }
+.gem-hbtn:hover, .gem-hbtn:focus-visible, .gem-hbtn[aria-expanded="true"] { background: var(--vidrio-alto); }
+
+.gem-ultimo {
+  position: absolute; left: 8px; bottom: 10px; right: 110px; margin: 0;
+  font-size: 0.74rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
 
 .gem-stop {
-  position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
-  padding: 10px 18px; border: 0; border-radius: 14px; background: var(--rojo); color: #fff;
-  font: 700 1rem/1 var(--f-titulo); letter-spacing: 0.06em; box-shadow: 0 6px 22px rgba(255, 59, 74, 0.4);
+  position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border: 0; border-radius: 12px; background: var(--rojo); color: #fff;
+  font: 700 0.95rem/1 var(--f-titulo); letter-spacing: 0.06em; box-shadow: 0 6px 22px rgba(255, 59, 74, 0.4);
 }
 .gem-stop:active { transform: scale(0.97); }
 
-/* ----- Panel lateral ----- */
-.gem-panel {
-  min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-  padding-right: 2px; overscroll-behavior: contain;
+/* ----- Detalles (flotan sobre el 3D; solo ellos se deslizan) ----- */
+.gem-detalles {
+  position: absolute; top: 8px; left: 8px; bottom: 8px; width: min(340px, calc(100% - 56px));
+  overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px;
+  padding: 40px 8px 8px; border-radius: 14px; background: rgba(7, 10, 18, 0.94); border: 1px solid var(--borde);
+  z-index: 2;
 }
-.gem-sec { border: 1px solid var(--borde); border-radius: 14px; background: var(--vidrio); padding: 10px 12px; }
+.gem-detalles[hidden] { display: none; }
+.gem-det-cerrar { position: absolute; top: 6px; right: 6px; }
+.gem-sec { border: 1px solid var(--borde); border-radius: 12px; background: var(--vidrio); padding: 8px 10px; }
 .gem-sec h3 {
-  margin: 0 0 8px; font: 700 0.8rem/1 var(--f-titulo); text-transform: uppercase; letter-spacing: 0.1em; color: var(--suave);
+  margin: 0 0 6px; font: 700 0.78rem/1 var(--f-titulo); text-transform: uppercase; letter-spacing: 0.1em; color: var(--suave);
 }
-.gem-nota { margin: 6px 0 0; color: var(--suave); font-size: 0.78rem; line-height: 1.35; }
-.gem-vehiculo { margin: 6px 0 0; font-size: 0.82rem; }
-
-.gem-segs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
-.gem-seg {
-  border: 0; border-radius: 9px; padding: 7px 0; background: transparent; color: var(--suave);
-  font: 700 0.9rem/1 var(--f-titulo); letter-spacing: 0.08em;
-}
-.gem-seg[aria-pressed="true"] { background: var(--vidrio-alto); color: var(--texto); }
-
-.gem-armar {
-  margin-top: 8px; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 6px;
-  padding: 8px; border-radius: 10px; border: 1px solid rgba(255, 184, 28, 0.5); background: transparent; color: var(--ambar); font-weight: 600;
-}
-.gem-armar[data-armado="si"] { background: var(--rojo); border-color: var(--rojo); color: #fff; }
-.gem-armar[hidden] { display: none; }
+.gem-nota { margin: 4px 0 0; color: var(--suave); font-size: 0.76rem; line-height: 1.35; }
+.gem-vehiculo { margin: 4px 0 0; font-size: 0.8rem; }
 
 .gem-inds { display: flex; flex-wrap: wrap; gap: 6px; }
-.gem-chip {
-  padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
-  border: 1px solid var(--borde); color: var(--suave);
-}
+.gem-chip { padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; border: 1px solid var(--borde); color: var(--suave); }
 .gem-chip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--apagado); vertical-align: 1px; }
 .gem-chip[data-estado="ok"]::before { background: var(--ok); }
 .gem-chip[data-estado="espera"]::before { background: var(--espera); }
 .gem-chip[data-estado="mal"]::before { background: var(--falla); }
 
-.gem-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
-.gem-cmd {
-  position: relative; padding: 8px 8px 8px 10px; text-align: left; border-radius: 10px;
-  border: 1px solid var(--borde); background: var(--vidrio-alto); color: var(--texto); font-size: 0.8rem; font-weight: 600; line-height: 1.2;
-}
-.gem-cmd small { position: absolute; top: 4px; right: 6px; font-size: 0.62rem; color: var(--suave); }
-.gem-cmd:hover, .gem-cmd:focus-visible { border-color: rgba(255, 184, 28, 0.55); }
-.gem-cmd:active { transform: scale(0.98); }
-
-.gem-fuentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-.gem-fuente {
-  display: grid; justify-items: center; gap: 2px; padding: 7px 4px; border-radius: 10px;
-  border: 1px solid var(--borde); background: transparent; color: var(--texto); font-size: 0.74rem;
-}
-.gem-fuente i { font-size: 1.05rem; color: var(--cian); }
-
-.gem-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 0.78rem; }
+.gem-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 0.76rem; }
 .gem-datos dt { color: var(--suave); font-weight: 500; }
 .gem-datos dd { margin: 0; overflow-wrap: anywhere; }
 
-.gem-supuestos { margin: 0; font-size: 0.78rem; padding: 6px 8px; border-radius: 8px; }
+.gem-supuestos { margin: 0; font-size: 0.76rem; padding: 6px 8px; border-radius: 8px; }
 .gem-supuestos[data-tono="aviso"] { background: rgba(255, 184, 28, 0.12); color: var(--ambar-claro); }
 .gem-supuestos[data-tono="ok"] { background: rgba(53, 224, 138, 0.12); color: var(--ok); }
-.gem-sec details { margin-top: 8px; font-size: 0.78rem; }
+.gem-sec details { margin-top: 6px; font-size: 0.76rem; }
 .gem-sec summary { cursor: pointer; color: var(--suave); }
-.gem-jer { margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem; }
+.gem-jer { margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, Consolas, monospace; font-size: 0.7rem; }
 .gem-art { color: var(--cian); }
 
-/* ----- Celular y tableta vertical: escena arriba, panel abajo ----- */
-@media (max-width: 860px), (max-aspect-ratio: 1/1) {
-  .gem { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(240px, 56%) minmax(0, 1fr); gap: 8px; }
-  .gem-hbtn { width: 34px; height: 34px; }
+/* ----- Mandos: modo + 8 botones + entradas, siempre a la vista ----- */
+.gem-mandos { min-height: 0; display: grid; gap: 6px; align-content: start; }
+
+.gem-modo-fila { display: flex; gap: 6px; }
+.gem-segs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 11px; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--borde); }
+.gem-seg {
+  border: 0; border-radius: 8px; padding: 6px 0; background: transparent; color: var(--suave);
+  font: 700 0.88rem/1 var(--f-titulo); letter-spacing: 0.08em;
 }
-.gem-pad-nota { grid-column: 1 / -1; margin: 0; }
+.gem-seg[aria-pressed="true"] { background: var(--vidrio-alto); color: var(--texto); }
+.gem-armar {
+  display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid rgba(255, 184, 28, 0.5); background: transparent; color: var(--ambar); font-weight: 600; font-size: 0.8rem;
+}
+.gem-armar[hidden] { display: none; }
+
+.gem-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gem-cmd {
+  position: relative; min-height: 40px; padding: 6px 8px 6px 10px; text-align: left; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--vidrio-alto); color: var(--texto); font-size: 0.82rem; font-weight: 600; line-height: 1.15;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none;
+}
+.gem-cmd small { position: absolute; top: 3px; right: 6px; font-size: 0.6rem; color: var(--suave); }
+.gem-cmd:hover, .gem-cmd:focus-visible { border-color: rgba(255, 184, 28, 0.55); }
+.gem-cmd:active { transform: scale(0.98); background: rgba(255, 184, 28, 0.16); }
+.gem-pad-nota { grid-column: 1 / -1; margin: 0; font-size: 0.7rem; }
+
+.gem-fuentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gem-fuente {
+  display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 6px 4px; border-radius: 10px;
+  border: 1px solid var(--borde); background: transparent; color: var(--texto); font-size: 0.76rem;
+}
+.gem-fuente i { font-size: 0.95rem; color: var(--cian); }
+
+/* Pantallas bajitas (celular acostado): todo más compacto para que quepa sin deslizar */
+@media (max-height: 520px) {
+  .gem { gap: 6px; }
+  .gem-mandos { gap: 4px; }
+  .gem-cmd { min-height: 32px; padding: 4px 8px; font-size: 0.76rem; }
+  .gem-seg { padding: 5px 0; font-size: 0.8rem; }
+  .gem-fuente { padding: 4px; font-size: 0.7rem; }
+  .gem-hbtn { width: 30px; height: 30px; font-size: 0.85rem; }
+  .gem-pad-nota { display: none; }
+}
