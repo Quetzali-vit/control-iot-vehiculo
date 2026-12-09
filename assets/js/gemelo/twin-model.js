@@ -421,33 +421,50 @@ export class ModeloExcavadora {
     stickPivot.add(bucketPivot);
     const bucket = new THREE.Group();
     bucket.name = "bucket";
-    bucket.scale.y = -1;        // la boca del cucharón mira hacia la máquina (dientes hacia adentro)
     bucketPivot.add(bucket);
+    // Marco local del cucharón: +X del pasador hacia el filo, +Y hacia AFUERA (lado contrario a la
+    // máquina). La concha curva queda por fuera y la BOCA mira hacia la máquina, como una
+    // retroexcavadora real: el cucharón jala la tierra hacia la cabina.
     const lb = m("largoCucharon");
     const wb = m("anchoCucharon");
-    const perfilCuch = new THREE.Shape();
-    perfilCuch.moveTo(0, 0.006);
-    perfilCuch.quadraticCurveTo(-lb * 0.25, -lb * 0.75, lb * 0.55, -lb * 0.72);
-    perfilCuch.lineTo(lb, -lb * 0.42);
-    perfilCuch.lineTo(lb * 0.9, -lb * 0.36);
-    perfilCuch.quadraticCurveTo(lb * 0.35, -lb * 0.5, lb * 0.1, -0.002);
-    perfilCuch.lineTo(0, 0.006);
-    bucket.add(malla(extruir(perfilCuch, wb * 0.96, 0.0015), mat.cucharon, "bucket_shell"));
-    for (const lado of [-1, 1]) {           // placas laterales
-      const placa = new THREE.Shape();
-      placa.moveTo(0, 0.006);
-      placa.quadraticCurveTo(-lb * 0.25, -lb * 0.75, lb * 0.55, -lb * 0.72);
-      placa.lineTo(lb, -lb * 0.42);
-      placa.quadraticCurveTo(lb * 0.5, -lb * 0.05, 0, 0.006);
-      const p = malla(extruir(placa, 0.002, 0), mat.cucharon);
-      p.position.z = lado * wb / 2;
+    const esp = 0.0028;                                        // grosor de la lámina
+    const p0 = new THREE.Vector2(-0.002, 0.010);               // arranque junto al pasador
+    const pc = new THREE.Vector2(lb * 0.45, lb * 1.05);        // panza (hacia afuera)
+    const p2 = new THREE.Vector2(lb * 1.0, -lb * 0.32);        // filo (hacia la máquina)
+    // Concha: banda curva con grosor (exterior → filo → interior → pasador)
+    const concha = new THREE.Shape();
+    concha.moveTo(p0.x, p0.y);
+    concha.quadraticCurveTo(pc.x, pc.y, p2.x, p2.y);
+    concha.lineTo(p2.x - esp, p2.y + esp * 0.4);
+    concha.quadraticCurveTo(pc.x - esp * 0.5, pc.y - esp * 2.2, p0.x + esp, p0.y - esp);
+    concha.lineTo(p0.x, p0.y);
+    bucket.add(malla(extruir(concha, wb, 0.0008), mat.cucharon, "bucket_shell"));
+    // Placas laterales en forma de D (cierran los costados; el frente queda abierto)
+    const placa = new THREE.Shape();
+    placa.moveTo(p0.x, p0.y);
+    placa.quadraticCurveTo(pc.x, pc.y, p2.x, p2.y);
+    placa.lineTo(p0.x + 0.004, p0.y - 0.008);
+    placa.lineTo(p0.x, p0.y);
+    for (const lado of [-1, 1]) {
+      const p = malla(extruir(placa, 0.0018, 0), mat.cucharon, `bucket_side_${lado < 0 ? "l" : "r"}`);
+      p.position.z = lado * (wb / 2 + 0.0009);
       bucket.add(p);
     }
+    // Oreja de montaje sobre el pasador
+    const oreja = malla(new THREE.BoxGeometry(0.012, 0.008, wb * 0.5), mat.cucharon, "bucket_ear");
+    oreja.position.set(0.002, 0.004, 0);
+    bucket.add(oreja);
+    // Filo reforzado y dientes, apuntando en la dirección en que termina la concha
+    const dir = p2.clone().sub(pc).normalize();
+    const filo = malla(new THREE.BoxGeometry(0.006, 0.0025, wb * 1.02), mat.diente, "bucket_lip");
+    filo.position.set(p2.x - dir.x * 0.002, p2.y - dir.y * 0.002, 0);
+    filo.rotation.z = Math.atan2(dir.y, dir.x);
+    bucket.add(filo);
     const nd = Math.max(2, Math.round(m("dientesCucharon")));
     for (let i = 0; i < nd; i++) {
-      const diente = malla(new THREE.ConeGeometry(0.0035, 0.011, 8), mat.diente, `tooth_${i + 1}`);
-      diente.rotation.z = -Math.PI / 2 - 0.55;
-      diente.position.set(lb * 1.0 + 0.003, -lb * 0.42 - 0.003, -wb / 2 + (wb * (i + 0.5)) / nd);
+      const diente = malla(new THREE.ConeGeometry(0.0032, 0.011, 8), mat.diente, `tooth_${i + 1}`);
+      diente.rotation.z = Math.atan2(dir.y, dir.x) - Math.PI / 2;
+      diente.position.set(p2.x + dir.x * 0.005, p2.y + dir.y * 0.005, -wb / 2 + (wb * (i + 0.5)) / nd);
       bucket.add(diente);
     }
     bucketPivot.add(this.#pasador(grosor2 * 1.1, mat));

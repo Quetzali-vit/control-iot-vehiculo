@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Gemelo · vista lateral (revisión)</title>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+  <style>html,body{margin:0;height:100%;background:#0b1020}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+  <script type="module">
+    // Vista lateral fija del modelo (sin perspectiva) para revisar pivotes y el cucharón.
+    import * as THREE from "three";
+    import { ModeloExcavadora } from "../assets/js/gemelo/twin-model.js";
+    import { Cinematica } from "../assets/js/gemelo/twin-motion.js";
+    const r = new THREE.WebGLRenderer({ antialias: true });
+    r.setSize(innerWidth, innerHeight);
+    document.body.append(r.domElement);
+    const esc = new THREE.Scene();
+    esc.add(new THREE.HemisphereLight("#fff", "#444", 2.2));
+    const mo = new ModeloExcavadora();
+    mo.aplicarPose(new Cinematica());
+    esc.add(mo.raiz);
+    const a = innerWidth / innerHeight, h = 0.13;
+    const cam = new THREE.OrthographicCamera(-h * a, h * a, h, -h, 0.01, 10);
+    cam.position.set(0.33, 0.08, 1);       // desde el lado derecho (+Z)
+    cam.lookAt(0.33, 0.08, 0);
+    const suelo = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.002), new THREE.MeshBasicMaterial({ color: "#3cd6ff" }));
+    esc.add(suelo);
+    r.render(esc, cam);
+  </script>
+</body>
+</html>
