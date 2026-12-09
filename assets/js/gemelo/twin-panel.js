@@ -314,6 +314,11 @@ export class PanelGemelo {
       });
       pad.append(b);
     }
+    // DETENER: a todo lo ancho, debajo de los 8 movimientos (en REAL también para el carrito)
+    const stop = Dom.crear("button", { clase: "gem-cmd gem-cmd-stop", atributos: { type: "button", title: "DETENER · código 9" } },
+      [Dom.icono("bi-stop-fill"), Dom.crear("span", { texto: "Detener" })]);
+    stop.addEventListener("click", () => this.#entradas.detener("botones"));
+    pad.append(stop);
   }
 
   #alCambiarStore() {

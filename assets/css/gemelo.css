@@ -153,3 +153,22 @@ body[data-vista="gemelo"] .detener-flotante { display: none; }
   .gem-hbtn { width: 30px; height: 30px; font-size: 0.85rem; }
   .gem-pad-nota { display: none; }
 }
+
+/* DETENER dentro del mando */
+.gem-cmd.gem-cmd-stop {
+  grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 8px;
+  background: var(--rojo); border-color: var(--rojo); color: #fff;
+  font: 700 0.95rem/1 var(--f-titulo); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.gem-cmd.gem-cmd-stop:hover, .gem-cmd.gem-cmd-stop:focus-visible { border-color: #fff; }
+.gem-cmd.gem-cmd-stop:active { background: #d92636; }
+
+/* Celular acostado con poca altura: 3 columnas (8 movimientos + DETENER = 3 filas) */
+@media (min-aspect-ratio: 5/4) and (max-height: 430px) {
+  .gem-pad { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .gem-cmd { min-height: 30px; padding: 3px 6px; font-size: 0.7rem; }
+  .gem-cmd small { display: none; }
+  .gem-cmd.gem-cmd-stop { grid-column: auto; font-size: 0.8rem; gap: 4px; }
+  .gem-fuente { padding: 3px; }
+  .gem-seg { padding: 4px 0; }
+}
