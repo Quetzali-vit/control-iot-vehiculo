@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Pruebas del gemelo 5.4</title>
+  <!-- Las mismas pruebas que `node --test pruebas/gemelo.test.js`, en el navegador -->
+  <script type="importmap">
+    { "imports": { "node:test": "./gemelo-navegador/test.js", "node:assert/strict": "./gemelo-navegador/assert.js" } }
+  </script>
+  <style>body{font:14px system-ui;background:#0b1020;color:#e9eefc;padding:16px}.ok{color:#35e08a}.mal{color:#ff4d5e}</style>
+</head>
+<body>
+  <h1>Pruebas del gemelo (cinemática, eventos WSS, entradas)</h1>
+  <p id="resumen">Corriendo…</p>
+  <ol id="lista"></ol>
+  <script type="module">
+    import "./gemelo.test.js";
+    import { correr } from "./gemelo-navegador/test.js";
+    const r = await correr();
+    const malas = r.filter((x) => !x.ok).length;
+    document.getElementById("resumen").textContent = `${r.length - malas} de ${r.length} pruebas pasaron`;
+    document.getElementById("resumen").className = malas ? "mal" : "ok";
+    for (const x of r) {
+      const li = document.createElement("li");
+      li.className = x.ok ? "ok" : "mal";
+      li.textContent = x.ok ? `✔ ${x.nombre}` : `✘ ${x.nombre}: ${x.error}`;
+      document.getElementById("lista").append(li);
+    }
+    window.__resultados = r;
+  </script>
+</body>
+</html>

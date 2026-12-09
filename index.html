@@ -21,6 +21,16 @@
   <link rel="stylesheet" href="assets/css/gestos.css">
   <link rel="stylesheet" href="assets/css/giroscopio.css">
   <link rel="stylesheet" href="assets/css/voz.css">
+  <link rel="stylesheet" href="assets/css/gemelo.css">
+  <!-- Práctica 5.4: Three.js (versión fija) para el gemelo 3D; se descarga solo al abrir la pestaña -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <script type="module" src="assets/js/app.js"></script>
 </head>
 <body data-vista="control">
@@ -285,6 +295,11 @@
         <div id="mis-contenedor" class="mis"></div>
       </section>
 
+      <!-- ================= Vista: GEMELO DIGITAL 3D (práctica 5.4) ================= -->
+      <section id="vista-gemelo" class="vista vista-gemelo" aria-label="Gemelo digital 3D" hidden>
+        <div id="gemelo-contenedor" class="gemelo-contenedor"><p class="vacio">Cargando el gemelo 3D…</p></div>
+      </section>
+
       <!-- ================= Vista: REGISTRO ================= -->
       <section id="vista-registro" class="vista bitacora" aria-labelledby="t-registro" hidden>
         <h2 id="t-registro">Registro de acciones</h2>
@@ -318,6 +333,9 @@
     </button>
     <button class="nav-item" type="button" data-ir="mis" data-solo="USUARIO" hidden>
       <i class="bi bi-truck-front" aria-hidden="true"></i><span>Mis vehículos</span>
+    </button>
+    <button class="nav-item" type="button" data-ir="gemelo">
+      <i class="bi bi-box" aria-hidden="true"></i><span>Gemelo 3D</span>
     </button>
     <button class="nav-item" type="button" data-ir="registro">
       <i class="bi bi-journal-text" aria-hidden="true"></i><span>Registro</span>

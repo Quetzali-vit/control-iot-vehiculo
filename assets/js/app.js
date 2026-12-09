@@ -104,6 +104,8 @@ class Plataforma {
   #panelGestos = null;
   #panelGiroscopio = null;
   #panelVoz = null;
+  #gemelo = null;            // práctica 5.4: se carga solo al abrir la pestaña «Gemelo 3D»
+  #cargandoGemelo = false;
   #botones;
   #editores = {};
   #vistaAdmin = null;
@@ -161,6 +163,7 @@ class Plataforma {
     this.#montarGestos();
     this.#montarGiroscopio();
     this.#montarVoz();
+    this.#montarGemelo();
     this.#montarVistasPorRol();
     this.#montarNavegacion();
     this.#montarEstado();
@@ -208,6 +211,7 @@ class Plataforma {
           this.#controlDemo.sincronizar();
           if (anterior === "desconectado" || anterior === "reconectando") this.#monitor.onReconexionWs();
         }
+        if (estado !== anterior) this.#gemelo?.onEstadoWs(estado);
       },
       onMensaje: (mensaje) => {
         if (mensaje.id_vehiculo !== undefined && mensaje.id_vehiculo !== contexto.actual()) return;
@@ -215,6 +219,7 @@ class Plataforma {
         this.#coordinador.registrarEventoWs(mensaje);
         this.#controlDemo.onEventoWs(mensaje);
         this.#monitor.onEventoWs(mensaje);
+        this.#gemelo?.onEventoWs(mensaje);
         if (mensaje.evento === "error" && typeof mensaje.mensaje === "string") this.#avisar(`WebSocket: ${mensaje.mensaje}`, "error");
       },
       onSinSesion: () => this.#app.salirCon(sesion.esInvitado()
@@ -305,6 +310,27 @@ class Plataforma {
         });
       }
       this.#panelVoz.abrir();
+    });
+  }
+
+  // ----- Gemelo digital 3D (práctica 5.4): misma sesión, mismo WebSocket, mismo coordinador -----
+  // Three.js se descarga solo al abrir la pestaña: si falla, CONTROL sigue igual.
+  #montarGemelo() {
+    Dom.$('.nav-item[data-ir="gemelo"]').addEventListener("click", async () => {
+      if (this.#gemelo || this.#cargandoGemelo) return;
+      this.#cargandoGemelo = true;
+      const caja = Dom.$("#gemelo-contenedor");
+      try {
+        const { PanelGemelo } = await import("./gemelo/twin-panel.js");
+        this.#gemelo = new PanelGemelo({
+          contenedor: caja, coordinador: this.#coordinador, store: this.#store, avisar: this.#avisar,
+          ws: this.#ws, obtenerToken: () => sesion.token(),
+        });
+      } catch (error) {
+        caja.replaceChildren(Dom.crear("p", { clase: "vacio", texto: `No se pudo cargar el gemelo 3D: ${error?.message || error}` }));
+      } finally {
+        this.#cargandoGemelo = false;
+      }
     });
   }
 
@@ -544,6 +570,7 @@ class Plataforma {
     });
     this.#marcarSoloMonitoreo();
     this.#monitor.reiniciar();
+    this.#gemelo?.alCambiarUnidad();
     this.#ws.reabrir();
     this.#cargarDatos();
     for (const e of Object.values(this.#editores)) e.refrescar();

@@ -1,0 +1,129 @@
+/* =========================================================================
+   Gemelo digital 3D (práctica 5.4). Solo estilos nuevos con prefijo gem-:
+   no cambia nada de CONTROL.
+   ========================================================================= */
+
+.vista-gemelo { min-height: 0; overflow: hidden; }
+.gemelo-contenedor { height: 100%; min-height: 0; }
+
+.gem {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: var(--margen);
+}
+
+/* ----- Escena ----- */
+.gem-escena {
+  position: relative;
+  min-height: 0;
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0b1020;
+}
+.gem-escena:fullscreen { border-radius: 0; border: 0; }
+.gem-lienzo { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+
+.gem-carga {
+  position: absolute; inset: 0; display: grid; place-items: center; margin: 0;
+  color: var(--suave); font-weight: 600;
+}
+
+.gem-insignias { position: absolute; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.gem-ins {
+  padding: 4px 10px; border-radius: 999px; font: 600 0.74rem/1.3 var(--f-cuerpo); letter-spacing: 0.03em;
+  background: rgba(7, 10, 18, 0.72); border: 1px solid var(--borde); color: var(--texto); backdrop-filter: blur(6px);
+}
+.gem-ins[data-modo="DEMO"] { color: var(--cian); border-color: rgba(60, 214, 255, 0.45); }
+.gem-ins[data-modo="REAL"] { color: var(--ambar); border-color: rgba(255, 184, 28, 0.45); }
+.gem-ins[data-modo="ARMADO"] { color: #fff; background: rgba(255, 59, 74, 0.85); border-color: var(--rojo); }
+.gem-ins-pose[data-tono="mal"] { color: var(--falla); border-color: rgba(255, 77, 94, 0.5); }
+
+.gem-herr { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
+.gem-hbtn {
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+  border: 1px solid var(--borde); background: rgba(7, 10, 18, 0.72); color: var(--texto); font-size: 1rem;
+  backdrop-filter: blur(6px);
+}
+.gem-hbtn span:empty { display: none; }
+.gem-hbtn:hover, .gem-hbtn:focus-visible { background: var(--vidrio-alto); }
+
+.gem-stop {
+  position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border: 0; border-radius: 14px; background: var(--rojo); color: #fff;
+  font: 700 1rem/1 var(--f-titulo); letter-spacing: 0.06em; box-shadow: 0 6px 22px rgba(255, 59, 74, 0.4);
+}
+.gem-stop:active { transform: scale(0.97); }
+
+/* ----- Panel lateral ----- */
+.gem-panel {
+  min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+  padding-right: 2px; overscroll-behavior: contain;
+}
+.gem-sec { border: 1px solid var(--borde); border-radius: 14px; background: var(--vidrio); padding: 10px 12px; }
+.gem-sec h3 {
+  margin: 0 0 8px; font: 700 0.8rem/1 var(--f-titulo); text-transform: uppercase; letter-spacing: 0.1em; color: var(--suave);
+}
+.gem-nota { margin: 6px 0 0; color: var(--suave); font-size: 0.78rem; line-height: 1.35; }
+.gem-vehiculo { margin: 6px 0 0; font-size: 0.82rem; }
+
+.gem-segs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(0, 0, 0, 0.3); }
+.gem-seg {
+  border: 0; border-radius: 9px; padding: 7px 0; background: transparent; color: var(--suave);
+  font: 700 0.9rem/1 var(--f-titulo); letter-spacing: 0.08em;
+}
+.gem-seg[aria-pressed="true"] { background: var(--vidrio-alto); color: var(--texto); }
+
+.gem-armar {
+  margin-top: 8px; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 6px;
+  padding: 8px; border-radius: 10px; border: 1px solid rgba(255, 184, 28, 0.5); background: transparent; color: var(--ambar); font-weight: 600;
+}
+.gem-armar[data-armado="si"] { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+.gem-armar[hidden] { display: none; }
+
+.gem-inds { display: flex; flex-wrap: wrap; gap: 6px; }
+.gem-chip {
+  padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+  border: 1px solid var(--borde); color: var(--suave);
+}
+.gem-chip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--apagado); vertical-align: 1px; }
+.gem-chip[data-estado="ok"]::before { background: var(--ok); }
+.gem-chip[data-estado="espera"]::before { background: var(--espera); }
+.gem-chip[data-estado="mal"]::before { background: var(--falla); }
+
+.gem-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.gem-cmd {
+  position: relative; padding: 8px 8px 8px 10px; text-align: left; border-radius: 10px;
+  border: 1px solid var(--borde); background: var(--vidrio-alto); color: var(--texto); font-size: 0.8rem; font-weight: 600; line-height: 1.2;
+}
+.gem-cmd small { position: absolute; top: 4px; right: 6px; font-size: 0.62rem; color: var(--suave); }
+.gem-cmd:hover, .gem-cmd:focus-visible { border-color: rgba(255, 184, 28, 0.55); }
+.gem-cmd:active { transform: scale(0.98); }
+
+.gem-fuentes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.gem-fuente {
+  display: grid; justify-items: center; gap: 2px; padding: 7px 4px; border-radius: 10px;
+  border: 1px solid var(--borde); background: transparent; color: var(--texto); font-size: 0.74rem;
+}
+.gem-fuente i { font-size: 1.05rem; color: var(--cian); }
+
+.gem-datos { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 0.78rem; }
+.gem-datos dt { color: var(--suave); font-weight: 500; }
+.gem-datos dd { margin: 0; overflow-wrap: anywhere; }
+
+.gem-supuestos { margin: 0; font-size: 0.78rem; padding: 6px 8px; border-radius: 8px; }
+.gem-supuestos[data-tono="aviso"] { background: rgba(255, 184, 28, 0.12); color: var(--ambar-claro); }
+.gem-supuestos[data-tono="ok"] { background: rgba(53, 224, 138, 0.12); color: var(--ok); }
+.gem-sec details { margin-top: 8px; font-size: 0.78rem; }
+.gem-sec summary { cursor: pointer; color: var(--suave); }
+.gem-jer { margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem; }
+.gem-art { color: var(--cian); }
+
+/* ----- Celular y tableta vertical: escena arriba, panel abajo ----- */
+@media (max-width: 860px), (max-aspect-ratio: 1/1) {
+  .gem { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(240px, 56%) minmax(0, 1fr); gap: 8px; }
+  .gem-hbtn { width: 34px; height: 34px; }
+}
+.gem-pad-nota { grid-column: 1 / -1; margin: 0; }

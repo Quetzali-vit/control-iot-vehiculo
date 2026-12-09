@@ -292,3 +292,32 @@ completa en el celular, para mover el carrito hablando.
   en CONTROL o se usa otro control, la secuencia se corta.
 - Código: `assets/js/voz/` y `assets/css/voz.css`. El banco de pruebas (`pruebas/arnes.html`) simula el
   servicio de voz para probar sin la IA ni el carrito.
+
+## Gemelo digital 3D (práctica 5.4)
+
+Pestaña **Gemelo 3D** dentro de CONTROL. Usa la misma sesión, el mismo WebSocket y el mismo
+coordinador de comandos; lo que ya existía no cambió. Three.js (0.170, por `importmap`) se descarga
+solo al abrir la pestaña: si no carga, el resto de CONTROL sigue igual.
+
+- **Modelo** (`twin-model.js`): grupos Three.js equivalentes a un GLB, con jerarquía
+  `excavadora → chassis → track_left / track_right / turret_pivot → cabin / boom_pivot → stick_pivot → bucket_pivot`.
+  Pivotes en los pasadores, materiales PBR, orugas con zapatas que avanzan, pistones entre anclajes.
+  Las medidas están en centímetros en `twin-config.js`; mientras sean supuestos, la pantalla lo avisa.
+  Tabla de trabajo: [docs/gemelo/MEDIDAS.md](docs/gemelo/MEDIDAS.md).
+- **Cinemática** (`twin-motion.js`): movimiento continuo por delta de tiempo, acotado por la duración
+  autorizada (4 s como el ESP32, o `duracion_ms` en las DEMO), los límites y STOP. Orugas:
+  v = (vR + vL) / 2 y ω = (vR − vL) / separación.
+- **Sincronización** (`twin-sync.js`): en REAL el modelo se mueve solo con eventos WSS válidos
+  (`movimiento`, `demo_movimiento`, fin de DEMO) del vehículo elegido; ignora duplicados, eventos fuera
+  de orden y vencidos. `estado_actual` no se reproduce. La pose siempre es **estimada** (no hay sensores).
+- **Entradas** (`twin-inputs.js`): botones del gemelo, gestos (5.1), giroscopio (5.2) y voz (5.3) pasan por
+  un controlador común: una entrada a la vez y STOP al cambiar.
+  **DEMO** (predeterminado) solo mueve el simulador, sin peticiones físicas. **REAL** empieza desarmado;
+  armarlo pide confirmación (autorización docente, zona despejada, parada local y watchdog). Si se pierde
+  el WSS, se desarma solo, el modelo se detiene y se intenta STOP por REST.
+- **Visor** (`twin-view.js`): luces, sombras, suelo con cuadrícula de 10 cm, OrbitControls (360° y zoom),
+  pantalla completa, restablecer vista (solo cámara) y pose inicial del modelo (no mueve el carrito).
+- `api-client.js` y `ws-client.js` de la práctica son los ya existentes `api/cliente-http.js` y `ws/cliente-ws.js`.
+
+Pruebas: `node --test pruebas/gemelo.test.js`, o abrir `pruebas/gemelo.html` con el servidor local
+(23 pruebas de cinemática, eventos WSS y entradas, con datos sintéticos).
