@@ -132,44 +132,53 @@
   .gestos-estado dd { overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gestos-ayuda { flex: none; margin: 0 0 3px; font-size: .62rem; line-height: 1.2; }
 
-  .gestos-leyenda { flex: 1; min-height: 0; display: block; font-size: .6rem; line-height: 1.15; }
+  /* La tabla de manos tiene su propio desplazamiento: se desliza ella sola, la página no */
+  .gestos-leyenda {
+    flex: 1; min-height: 0; display: block; overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch; touch-action: pan-y; scrollbar-width: thin;
+    padding: 0 4px 4px; border: 1px solid var(--borde); border-radius: 10px; background: rgba(0, 0, 0, .18);
+    font-size: .74rem; line-height: 1.2;
+  }
+  .gestos-leyenda::before {
+    content: "Cómo poner las manos · desliza aquí para ver todas"; display: block;
+    position: sticky; top: 0; z-index: 1; margin: 0 -4px 4px; padding: 4px 8px;
+    background: #0b1120; border-bottom: 1px solid var(--borde);
+    color: var(--cian); font-size: .68rem; font-weight: 700;
+  }
   .gestos-leyenda tbody {
-    display: grid; height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: minmax(0, 1fr); gap: 3px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px;
   }
   .gestos-leyenda tr {
-    display: grid; min-height: 0; overflow: hidden; padding: 2px 4px; column-gap: 5px; align-content: center;
+    display: grid; padding: 4px 6px; column-gap: 8px; align-content: center;
     grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "dib mano cmd" "dib gesto gesto";
-    border: 1px solid var(--borde); border-radius: 8px; background: rgba(255, 255, 255, .02);
+    border: 1px solid var(--borde); border-radius: 8px; background: rgba(255, 255, 255, .03);
   }
   .gestos-leyenda td { padding: 0; border: 0; }
   .gestos-leyenda td:first-child { grid-area: dib; width: auto; align-self: center; }
   .gestos-leyenda td:nth-child(2) { display: contents; }
   .gestos-leyenda td:nth-child(2) strong { grid-area: mano; }
   .gestos-leyenda td:nth-child(2) span { grid-area: gesto; }
-  .gestos-leyenda td:last-child { grid-area: cmd; font-size: .58rem; white-space: nowrap; }
-  .gestos-leyenda canvas { width: 30px !important; height: 30px !important; border-radius: 6px; }
+  .gestos-leyenda td:last-child { grid-area: cmd; font-size: .68rem; white-space: nowrap; }
+  .gestos-leyenda canvas { width: 56px !important; height: 56px !important; border-radius: 8px; }
 }
 
-/* Parado: cámara arriba (lo que sobre), abajo estado y tarjetas de manos */
+/* Parado: cámara arriba con alto fijo, abajo estado y la tabla de manos (que se desliza sola) */
 @media (orientation: portrait) and (max-width: 600px) {
-  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .gestos-leyenda tbody { grid-auto-rows: auto; }
+  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .gestos-izq { grid-template-rows: auto auto auto; }
+  .gestos-escenario { height: clamp(140px, 34vh, 340px); height: clamp(140px, 34dvh, 340px); }
 }
 
-/* Acostado: cámara a la izquierda, estado y tarjetas de manos a la derecha */
+/* Acostado: cámara a la izquierda (un poco más ancha), estado y tabla de manos a la derecha */
 @media (orientation: landscape) and (max-height: 500px) {
-  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+  .gestos-cuerpo { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); }
 }
 
-/* Acostado en pantallas muy bajitas: letras y dibujos un poco más chicos para que no se corte nada */
+/* Acostado en pantallas muy bajitas: textos un poco más chicos */
 @media (orientation: landscape) and (max-height: 340px) {
   .gestos-sub { display: none; }
   .gestos-estado { font-size: .6rem; line-height: 1.2; }
   .gestos-ayuda { font-size: .56rem; line-height: 1.1; }
-  .gestos-leyenda { font-size: .54rem; line-height: 1.05; }
-  .gestos-leyenda td:last-child { font-size: .52rem; }
-  .gestos-leyenda tr { padding: 1px 4px; }
-  .gestos-leyenda canvas { width: 24px !important; height: 24px !important; }
+  .gestos-leyenda canvas { width: 46px !important; height: 46px !important; }
   .btn-gesto, .gestos-envio { min-height: 28px; font-size: .7rem; white-space: nowrap; }
 }
