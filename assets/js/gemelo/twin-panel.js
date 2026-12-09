@@ -6,7 +6,7 @@ import { VisorGemelo } from "./twin-view.js";
 import { Cinematica } from "./twin-motion.js";
 import { SincronizadorGemelo } from "./twin-sync.js";
 import { EntradasGemelo } from "./twin-inputs.js";
-import { ARTICULACIONES, CATALOGO_RESPALDO, medidasSupuestas } from "./twin-config.js";
+import { ARTICULACIONES, CATALOGO_RESPALDO, COMBINACIONES, DURACIONES, COMANDO_STOP, medidasSupuestas } from "./twin-config.js";
 import { PanelGestos } from "../cv/panel-gestos.js";
 import { PanelGiroscopio } from "../sensores/panel-giroscopio.js";
 import { PanelVoz } from "../voz/panel-voz.js";
@@ -38,6 +38,9 @@ export class PanelGemelo {
   #latRenderMs = null;
   #ultimoPintado = 0;
   #firmaPad = null;
+  #botonesPad = new Map();     // nombre -> botón del mando
+  #sostenidos = new Set();     // botones presionados ahora (varios dedos)
+  #ultimoSimple = null;        // { nombre, hora }: para formar combinaciones
 
   /**
    * @param {{contenedor: HTMLElement, coordinador: object, store: object, avisar: Function, ws: object,
@@ -57,7 +60,11 @@ export class PanelGemelo {
       sync: this.#sync,
       modo: () => this.#modo,
       armado: () => this.#armado,
-      alOrden: (orden) => { this.#ultimaOrden = { ...orden, hora: Date.now() }; this.#pintar(); },
+      alOrden: (orden) => {
+        this.#ultimaOrden = { ...orden, hora: Date.now() };
+        if (orden.nombre === COMANDO_STOP) this.#ultimoSimple = null;
+        this.#pintar();
+      },
     });
 
     this.#construir(deps.contenedor);
@@ -304,14 +311,24 @@ export class PanelGemelo {
       return;
     }
     if (respaldo) pad.append(Dom.crear("p", { clase: "gem-nota gem-pad-nota", texto: "Sin API: catálogo de respaldo del firmware (solo DEMO)." }));
+    this.#botonesPad.clear();
     for (const cmd of moviles) {
+      const nombre = NombresComando.variantes(cmd.nombre)[0];
       const b = Dom.crear("button", { clase: "gem-cmd", texto: Dom.nombreLegible(cmd.nombre),
         atributos: { type: "button", title: `${cmd.nombre} · código ${cmd.codigo}` } });
       b.append(Dom.crear("small", { texto: String(cmd.codigo) }));
-      b.addEventListener("click", async () => {
-        const r = await this.#entradas.solicitar(cmd, "botones");
-        if (!r.ok && r.error) this.#avisar(r.error.message, "aviso");
+      // pointerdown (no click) para que dos dedos a la vez cuenten como dos botones
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        this.#sostenidos.add(nombre);
+        this.#pulsar(nombre);
       });
+      const soltar = () => this.#sostenidos.delete(nombre);
+      b.addEventListener("pointerup", soltar);
+      b.addEventListener("pointercancel", soltar);
+      b.addEventListener("pointerleave", soltar);
+      b.addEventListener("click", (e) => { if (e.detail === 0) this.#pulsar(nombre); });   // teclado
+      this.#botonesPad.set(nombre, b);
       pad.append(b);
     }
     // DETENER: a todo lo ancho, debajo de los 8 movimientos (en REAL también para el carrito)
@@ -319,6 +336,46 @@ export class PanelGemelo {
       [Dom.icono("bi-stop-fill"), Dom.crear("span", { texto: "Detener" })]);
     stop.addEventListener("click", () => this.#entradas.detener("botones"));
     pad.append(stop);
+  }
+
+  /**
+   * Un botón del mando. Si OTRO movimiento sigue presionado (o aún corre), y esa pareja
+   * existe en el carrito (códigos 14–16), se manda el código combinado. Si la pareja no
+   * existe, el último botón gana: el ESP32 solo ejecuta un código a la vez.
+   */
+  async #pulsar(nombre) {
+    const ahora = Date.now();
+    const previo = this.#ultimoSimple;
+    const otros = new Set([...this.#sostenidos].filter((n) => n !== nombre));
+    if (previo && previo.nombre !== nombre && ahora - previo.hora < DURACIONES.movimientoMs) otros.add(previo.nombre);
+
+    let enviar = nombre;
+    let combo = null;
+    for (const otro of otros) {
+      combo = COMBINACIONES.find((c) => c.partes.includes(nombre) && c.partes.includes(otro));
+      if (combo) break;
+    }
+    if (combo && this.#entradas.porNombre(combo.comando)) {
+      enviar = combo.comando;
+      this.#ultimoSimple = null;
+    } else {
+      if (otros.size) {
+        this.#avisar(`Tu carrito no tiene «${[...otros].map(Dom.nombreLegible).join(" + ")} + ${Dom.nombreLegible(nombre)}» juntos: hace solo ${Dom.nombreLegible(nombre)}.`, "aviso");
+      }
+      this.#ultimoSimple = { nombre, hora: ahora };
+    }
+    const r = await this.#entradas.solicitarPorNombre(enviar, "botones");
+    if (!r.ok && r.error) this.#avisar(r.error.message, "aviso");
+  }
+
+  /** Marca los botones del movimiento que corre ahora (uno o los dos de una combinación). */
+  #marcarActivos() {
+    const activo = this.#cinematica.activo?.nombre;
+    const partes = COMBINACIONES.find((c) => c.comando === activo)?.partes || (activo ? [activo] : []);
+    for (const [nombre, b] of this.#botonesPad) {
+      const si = partes.includes(nombre);
+      if ((b.dataset.activo === "si") !== si) b.dataset.activo = si ? "si" : "";
+    }
   }
 
   #alCambiarStore() {
@@ -336,6 +393,7 @@ export class PanelGemelo {
   // ----- Pintado (máx. 4 veces por segundo desde el bucle) -----
   #pintar() {
     this.#ultimoPintado = Date.now();
+    this.#marcarActivos();
     const el = this.#el;
     const s = this.#store.get();
     const real = this.#modo === "REAL";

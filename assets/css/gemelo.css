@@ -172,3 +172,6 @@ body[data-vista="gemelo"] .detener-flotante { display: none; }
   .gem-fuente { padding: 3px; }
   .gem-seg { padding: 4px 0; }
 }
+
+/* Botón cuyo movimiento corre ahora (los dos, si es una combinación) */
+.gem-cmd[data-activo="si"] { border-color: var(--ambar); background: rgba(255, 184, 28, 0.2); box-shadow: 0 0 0 1px var(--ambar) inset; }
