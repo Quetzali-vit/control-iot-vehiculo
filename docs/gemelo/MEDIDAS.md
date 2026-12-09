@@ -32,7 +32,7 @@ Cómo llenarla:
 | Unión | Nodo | Eje | Pose inicial | Mín | Máx | Velocidad | ¿Motor? | Medido |
 |---|---|---|---|---|---|---|---|---|
 | Plataforma | turret_pivot | Y | 0° | continuo | continuo | 30 °/s | sí | no |
-| Brazo principal | boom_pivot | Z | 18° | −12° | 48° | 14 °/s | sí | no |
+| Brazo principal | boom_pivot | Z | 24° | 22° (cucharón al ras del suelo) | 48° | 14 °/s | sí | no |
 | Brazo secundario | stick_pivot | Z | −78° | fijo | fijo | — | **por confirmar** | no |
 | Cucharón | bucket_pivot | Z | −55° | fijo | fijo | — | **por confirmar** | no |
 | Orugas | track_left / track_right | — | — | — | — | 0.12 m/s | sí | no |

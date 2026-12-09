@@ -421,6 +421,7 @@ export class ModeloExcavadora {
     stickPivot.add(bucketPivot);
     const bucket = new THREE.Group();
     bucket.name = "bucket";
+    bucket.scale.y = -1;        // la boca del cucharón mira hacia la máquina (dientes hacia adentro)
     bucketPivot.add(bucket);
     const lb = m("largoCucharon");
     const wb = m("anchoCucharon");

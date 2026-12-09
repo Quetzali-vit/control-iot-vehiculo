@@ -66,7 +66,7 @@ export const APARIENCIA = Object.freeze({
 // unión: queda fija en su pose inicial (no se inventan movimientos).
 export const ARTICULACIONES = Object.freeze({
   turret: { nodo: "turret_pivot", eje: "y", inicial: 0,   min: null, max: null, velocidad: 30, motor: true,  supuesto: true },
-  boom:   { nodo: "boom_pivot",   eje: "z", inicial: 18,  min: -12,  max: 48,   velocidad: 14, motor: true,  supuesto: true },
+  boom:   { nodo: "boom_pivot",   eje: "z", inicial: 24,  min: 22,   max: 48,   velocidad: 14, motor: true,  supuesto: true },
   stick:  { nodo: "stick_pivot",  eje: "z", inicial: -78, min: -78,  max: -78,  velocidad: 0,  motor: false, supuesto: true },
   bucket: { nodo: "bucket_pivot", eje: "z", inicial: -55, min: -55,  max: -55,  velocidad: 0,  motor: false, supuesto: true },
 });

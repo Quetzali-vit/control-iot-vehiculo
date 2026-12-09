@@ -6,7 +6,7 @@ import { VisorGemelo } from "./twin-view.js";
 import { Cinematica } from "./twin-motion.js";
 import { SincronizadorGemelo } from "./twin-sync.js";
 import { EntradasGemelo } from "./twin-inputs.js";
-import { ARTICULACIONES, MOVIMIENTOS, CATALOGO_RESPALDO, medidasSupuestas } from "./twin-config.js";
+import { ARTICULACIONES, CATALOGO_RESPALDO, medidasSupuestas } from "./twin-config.js";
 import { PanelGestos } from "../cv/panel-gestos.js";
 import { PanelGiroscopio } from "../sensores/panel-giroscopio.js";
 import { PanelVoz } from "../voz/panel-voz.js";
@@ -18,6 +18,9 @@ const ETAPAS = { en_cola: "en cola", solicitado: "solicitado", aceptado: "acepta
   descartado: "descartado", error: "error" };
 
 export class PanelGemelo {
+  static BOTONES = Object.freeze(["AVANZAR", "RETROCEDER", "GIRAR_IZQUIERDA", "GIRAR_DERECHA",
+    "SUBIR_BRAZO", "BAJAR_BRAZO", "CABINA_DERECHA", "CABINA_IZQUIERDA"]);
+
   #deps;
   #store;
   #avisar;
@@ -146,7 +149,7 @@ export class PanelGemelo {
     // ---- Panel lateral ----
     const segDemo = c("button", { clase: "gem-seg", texto: "DEMO", atributos: { type: "button", "aria-pressed": "true" } });
     const segReal = c("button", { clase: "gem-seg", texto: "REAL", atributos: { type: "button", "aria-pressed": "false" } });
-    const bArmar = boton("gem-armar", "Armar REAL", "bi-shield-lock");
+    const bArmar = boton("gem-armar", "Rearmar REAL", "bi-arrow-repeat");
     const modoTxt = c("p", { clase: "gem-nota" });
     const vehiculo = c("p", { clase: "gem-vehiculo" });
     const secModo = this.#seccion("Modo", [c("div", { clase: "gem-segs", atributos: { role: "group", "aria-label": "Modo" } }, [segDemo, segReal]),
@@ -207,7 +210,7 @@ export class PanelGemelo {
     stopEscena.addEventListener("click", () => this.#entradas.detener("stop-gemelo"));
     segDemo.addEventListener("click", () => this.#cambiarModo("DEMO"));
     segReal.addEventListener("click", () => this.#cambiarModo("REAL"));
-    bArmar.addEventListener("click", () => this.#alternarArmado());
+    bArmar.addEventListener("click", () => this.#armar());
     bGestos.addEventListener("click", () => this.#abrirFuente("gestos"));
     bGiro.addEventListener("click", () => this.#abrirFuente("giroscopio"));
     bVoz.addEventListener("click", () => this.#abrirFuente("voz"));
@@ -226,7 +229,7 @@ export class PanelGemelo {
     if (modo === "REAL") {
       this.#sync.marcarDesconocida();
       this.#ws.pedirEstado();
-      this.#avisar("Modo REAL desarmado: el gemelo sigue los eventos WSS. Arma REAL para mandar órdenes al carrito.", "aviso");
+      this.#armar();       // elegir REAL ya es la habilitación explícita: sin ventanas extra
     } else {
       this.#avisar("Modo DEMO: las órdenes van solo al simulador, sin peticiones físicas.", "ok");
     }
@@ -246,25 +249,16 @@ export class PanelGemelo {
     return faltas;
   }
 
-  #alternarArmado() {
-    if (this.#armado) {
-      this.#armado = false;
-      this.#entradas.detener("desarmar");
+  /** REAL listo para mandar órdenes. Si se perdió la conexión, se vuelve a armar con «Rearmar REAL». */
+  #armar() {
+    const faltas = this.#faltaParaArmar();
+    if (faltas.length) {
+      this.#avisar(`REAL sin armar: ${faltas.join(", ")}.`, "aviso");
       this.#pintar();
       return;
     }
-    const faltas = this.#faltaParaArmar();
-    if (faltas.length) {
-      this.#avisar(`No se puede armar REAL: ${faltas.join(", ")}.`, "aviso");
-      return;
-    }
-    const nombre = this.#store.get().vehiculo?.nombre || `ID ${contexto.actual()}`;
-    const ok = window.confirm(`Armar REAL para «${nombre}» (ID ${contexto.actual()}).\n\n` +
-      "Confirma que:\n• tienes autorización del docente,\n• la zona está despejada,\n" +
-      "• la parada local y el watchdog del carrito están verificados.\n\nLos movimientos serán breves y a baja velocidad.");
-    if (!ok) return;
     this.#armado = true;
-    this.#avisar("REAL armado. STOP o Esc detienen todo; si se pierde WSS se desarma solo.", "aviso");
+    this.#avisar("REAL: los botones mueven el carrito. STOP o Esc detienen todo.", "aviso");
     this.#pintar();
   }
 
@@ -289,7 +283,8 @@ export class PanelGemelo {
     this.#firmaPad = firma;
     const pad = this.#el.pad;
     pad.replaceChildren();
-    const moviles = catalogo.filter((x) => MOVIMIENTOS[NombresComando.variantes(x.nombre)[0]]);
+    // Solo los 8 movimientos básicos, en este orden
+    const moviles = PanelGemelo.BOTONES.map((n) => NombresComando.buscar(catalogo, n)).filter(Boolean);
     if (!moviles.length) {
       pad.append(Dom.crear("p", { clase: "gem-nota", texto: "Sin catálogo de la API todavía." }));
       return;
@@ -328,9 +323,7 @@ export class PanelGemelo {
 
     el.segDemo.setAttribute("aria-pressed", String(!real));
     el.segReal.setAttribute("aria-pressed", String(real));
-    el.bArmar.hidden = !real;
-    el.bArmar.dataset.armado = this.#armado ? "si" : "";
-    el.bArmar.querySelector("span").textContent = this.#armado ? "REAL armado · desarmar" : "Armar REAL";
+    el.bArmar.hidden = !real || this.#armado;      // solo aparece si REAL se desarmó (por ejemplo, se perdió la conexión)
     el.modoTxt.textContent = real
       ? (this.#armado ? "Las órdenes salen por REST; el modelo se mueve con los eventos WSS." : "Desarmado: el modelo solo sigue los eventos WSS (también los del joystick de CONTROL).")
       : "Simulador local: ninguna orden sale hacia el carrito.";
