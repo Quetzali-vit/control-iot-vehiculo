@@ -2,7 +2,8 @@
 // así se prueba en Node (pruebas/gemelo.test.mjs).
 //
 // Reglas:
-// · Un movimiento a la vez: el último pedido reemplaza al anterior (como el ESP32).
+// · Como el ESP32, el último pedido reemplaza al anterior; los botones del 3D pueden
+//   además SUMAR movimientos (dos botones presionados a la vez).
 // · Se integra continuamente con el delta de tiempo; nunca se reproduce una
 //   animación fija completa por evento.
 // · Se detiene al recibir STOP, al vencer su duración autorizada o al llegar al límite.
@@ -16,7 +17,7 @@ export class Cinematica {
   #traccion;
   #separacion;
   #mapa;
-  #activo = null;        // { nombre, hasta, orugas:[l,r], juntas:{turret:+1,...} }
+  #activos = new Map();  // nombre → { hasta, orugas:[l,r], juntas:{turret:+1,...} }
 
   /**
    * @param {{articulaciones?: object, traccion?: object, separacion?: number, movimientos?: object}} [opciones]
@@ -41,15 +42,22 @@ export class Cinematica {
     return Object.prototype.hasOwnProperty.call(this.#mapa, nombre);
   }
 
+  /** Lo que se mueve ahora (si son varios: «AVANZAR + GIRAR_DERECHA»). */
   get activo() {
-    return this.#activo ? { nombre: this.#activo.nombre, hasta: this.#activo.hasta } : null;
+    if (!this.#activos.size) return null;
+    const nombres = [...this.#activos.keys()];
+    const hasta = Math.max(...[...this.#activos.values()].map((a) => a.hasta));
+    return { nombre: nombres.join(" + "), nombres, hasta };
   }
 
   /**
    * Arranca un movimiento real del catálogo por una duración autorizada.
+   * · reemplazar = true (predeterminado): como el ESP32, el nuevo reemplaza a todos.
+   * · reemplazar = false: se SUMA a los que ya van (dos botones a la vez en el 3D).
+   *   Si el mismo comando ya iba, solo se renueva su plazo.
    * @returns {boolean} false si el comando no mueve nada en el modelo
    */
-  aplicar(nombre, duracionMs, ahoraMs) {
+  aplicar(nombre, duracionMs, ahoraMs, { reemplazar = true } = {}) {
     const def = this.#mapa[nombre];
     if (!def) return false;
     const duracion = Math.max(0, Math.min(Number(duracionMs) || 0, DURACIONES.maximaMs));
@@ -59,79 +67,94 @@ export class Cinematica {
       const art = this.#articulaciones[k];
       if (art?.motor && art.velocidad > 0) juntas[k] = Math.sign(signo);
     }
-    this.#activo = { nombre, hasta: ahoraMs + duracion, orugas: def.orugas || [0, 0], juntas };
+    if (reemplazar) this.#activos.clear();
+    this.#activos.set(nombre, { hasta: ahoraMs + duracion, orugas: def.orugas || [0, 0], juntas });
     return true;
+  }
+
+  /** Suelta UN movimiento (el botón que se dejó de presionar); los demás siguen. */
+  soltar(nombre) {
+    this.#activos.delete(nombre);
+    if (!this.#activos.size) this.pose.velL = this.pose.velR = 0;
   }
 
   /** STOP: todo queda donde está. */
   detener() {
-    this.#activo = null;
+    this.#activos.clear();
     this.pose.velL = 0;
     this.pose.velR = 0;
   }
 
   /** Vuelve a la pose inicial (reset visual del modelo; NO mueve la unidad física). */
   reiniciar() {
-    this.#activo = null;
+    this.#activos.clear();
     this.pose = this.#poseInicial();
   }
 
   /**
-   * Integra dt segundos que terminan en ahoraMs.
+   * Integra dt segundos que terminan en ahoraMs. Con varios movimientos a la vez se
+   * SUMAN: orugas (cada oruga acotada a ±100 %) y articulaciones (±1 por unión).
+   * Ej.: AVANZAR [1,1] + GIRAR_DERECHA [1,−1] = [1,0] → avanza girando a la derecha.
    * @returns {boolean} true si algo se movió
    */
   paso(dt, ahoraMs) {
-    const a = this.#activo;
-    if (!a || dt <= 0) {
+    if (!this.#activos.size || dt <= 0) {
       this.pose.velL = this.pose.velR = 0;
       return false;
     }
-    // Solo cuenta el tiempo de este paso que cae ANTES del vencimiento
     const inicioMs = ahoraMs - dt * 1000;
-    const efectivo = Math.max(0, Math.min(dt, (a.hasta - inicioMs) / 1000));
+    let cmdL = 0;
+    let cmdR = 0;
+    const juntas = {};
+    for (const a of this.#activos.values()) {
+      // Fracción de este paso que cae ANTES del vencimiento de ese movimiento
+      const f = Math.max(0, Math.min(dt, (a.hasta - inicioMs) / 1000)) / dt;
+      if (f <= 0) continue;
+      cmdL += a.orugas[0] * f;
+      cmdR += a.orugas[1] * f;
+      for (const [k, signo] of Object.entries(a.juntas)) juntas[k] = (juntas[k] || 0) + signo * f;
+    }
+    const acotar = (x) => Math.max(-1, Math.min(1, x));
     let movio = false;
 
-    if (efectivo > 0) {
-      // ---- Orugas (desplazamiento diferencial) ----
-      const v0 = this.#traccion.velocidadOruga;
-      const vL = a.orugas[0] * v0;
-      const vR = a.orugas[1] * v0;
-      if (vL !== 0 || vR !== 0) {
-        const v = (vR + vL) / 2;
-        const w = (vR - vL) / this.#separacion;
-        const p = this.pose;
-        // integración con el rumbo medio del paso (menos deriva que Euler simple)
-        const rumboMedio = p.rumbo + (w * efectivo) / 2;
-        p.x += v * Math.cos(rumboMedio) * efectivo;
-        p.z -= v * Math.sin(rumboMedio) * efectivo;
-        p.rumbo = Cinematica.normalizar(p.rumbo + w * efectivo);
-        p.orugaL += vL * efectivo;
-        p.orugaR += vR * efectivo;
-        movio = true;
-      }
-      this.pose.velL = vL;
-      this.pose.velR = vR;
+    // ---- Orugas (desplazamiento diferencial) ----
+    const v0 = this.#traccion.velocidadOruga;
+    const vL = acotar(cmdL) * v0;
+    const vR = acotar(cmdR) * v0;
+    if (vL !== 0 || vR !== 0) {
+      const v = (vR + vL) / 2;
+      const w = (vR - vL) / this.#separacion;
+      const p = this.pose;
+      // integración con el rumbo medio del paso (menos deriva que Euler simple)
+      const rumboMedio = p.rumbo + (w * dt) / 2;
+      p.x += v * Math.cos(rumboMedio) * dt;
+      p.z -= v * Math.sin(rumboMedio) * dt;
+      p.rumbo = Cinematica.normalizar(p.rumbo + w * dt);
+      p.orugaL += vL * dt;
+      p.orugaR += vR * dt;
+      movio = true;
+    }
+    this.pose.velL = vL;
+    this.pose.velR = vR;
 
-      // ---- Articulaciones con límites ----
-      for (const [k, signo] of Object.entries(a.juntas)) {
-        const art = this.#articulaciones[k];
-        const actual = this.pose.juntas[k];
-        let nuevo = actual + signo * art.velocidad * efectivo;
-        let tope = false;
-        if (art.max !== null && nuevo >= art.max) { nuevo = art.max; tope = true; }
-        if (art.min !== null && nuevo <= art.min) { nuevo = art.min; tope = true; }
-        if (art.min === null && art.max === null) nuevo = Cinematica.normalizarGrados(nuevo);
-        if (nuevo !== actual) movio = true;
-        this.pose.juntas[k] = nuevo;
-        if (tope) delete a.juntas[k];     // llegó al límite: esa unión ya no sigue
-      }
+    // ---- Articulaciones con límites ----
+    const topes = new Set();
+    for (const [k, mando] of Object.entries(juntas)) {
+      const art = this.#articulaciones[k];
+      const actual = this.pose.juntas[k];
+      let nuevo = actual + acotar(mando) * art.velocidad * dt;
+      if (art.max !== null && nuevo >= art.max) { nuevo = art.max; topes.add(`${k}:1`); }
+      if (art.min !== null && nuevo <= art.min) { nuevo = art.min; topes.add(`${k}:-1`); }
+      if (art.min === null && art.max === null) nuevo = Cinematica.normalizarGrados(nuevo);
+      if (nuevo !== actual) movio = true;
+      this.pose.juntas[k] = nuevo;
     }
 
-    // Venció la duración, o ya no queda nada que mover
-    const sinOrugas = a.orugas[0] === 0 && a.orugas[1] === 0;
-    if (ahoraMs >= a.hasta || (sinOrugas && Object.keys(a.juntas).length === 0)) {
-      this.#activo = null;
-      if (ahoraMs >= a.hasta) this.pose.velL = this.pose.velR = 0;
+    // Se retira lo que venció o lo que ya no puede moverse (todas sus uniones en el límite)
+    for (const [nombre, a] of this.#activos) {
+      for (const [k, signo] of Object.entries(a.juntas)) if (topes.has(`${k}:${signo}`)) delete a.juntas[k];
+      const sinOrugas = a.orugas[0] === 0 && a.orugas[1] === 0;
+      if (ahoraMs >= a.hasta || (sinOrugas && Object.keys(a.juntas).length === 0)) this.#activos.delete(nombre);
     }
     return movio;
   }

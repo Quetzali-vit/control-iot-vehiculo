@@ -6,7 +6,7 @@ import { VisorGemelo } from "./twin-view.js";
 import { Cinematica } from "./twin-motion.js";
 import { SincronizadorGemelo } from "./twin-sync.js";
 import { EntradasGemelo } from "./twin-inputs.js";
-import { ARTICULACIONES, CATALOGO_RESPALDO, COMBINACIONES, DURACIONES, COMANDO_STOP, medidasSupuestas } from "./twin-config.js";
+import { ARTICULACIONES, CATALOGO_RESPALDO, DURACIONES, medidasSupuestas } from "./twin-config.js";
 import { PanelGestos } from "../cv/panel-gestos.js";
 import { PanelGiroscopio } from "../sensores/panel-giroscopio.js";
 import { PanelVoz } from "../voz/panel-voz.js";
@@ -38,9 +38,6 @@ export class PanelGemelo {
   #latRenderMs = null;
   #ultimoPintado = 0;
   #firmaPad = null;
-  #botonesPad = new Map();     // nombre -> botón del mando
-  #sostenidos = new Set();     // botones presionados ahora (varios dedos)
-  #ultimoSimple = null;        // { nombre, hora }: para formar combinaciones
 
   /**
    * @param {{contenedor: HTMLElement, coordinador: object, store: object, avisar: Function, ws: object,
@@ -60,11 +57,7 @@ export class PanelGemelo {
       sync: this.#sync,
       modo: () => this.#modo,
       armado: () => this.#armado,
-      alOrden: (orden) => {
-        this.#ultimaOrden = { ...orden, hora: Date.now() };
-        if (orden.nombre === COMANDO_STOP) this.#ultimoSimple = null;
-        this.#pintar();
-      },
+      alOrden: (orden) => { this.#ultimaOrden = { ...orden, hora: Date.now() }; this.#pintar(); },
     });
 
     this.#construir(deps.contenedor);
@@ -83,7 +76,7 @@ export class PanelGemelo {
     this.#store.subscribe(() => this.#alCambiarStore());
     for (const b of document.querySelectorAll("[data-detener]")) b.addEventListener("click", () => this.#cinematica.detener());
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.repeat) this.#entradas.detener("teclado");
+      if (e.key === "Escape" && !e.repeat) { this.#soltarTodo(); this.#entradas.detener("teclado"); }
     });
     this.#alCambiarStore();
     this.#pintar();
@@ -110,6 +103,7 @@ export class PanelGemelo {
     }
     if (this.#modo === "REAL") {
       this.#sync.marcarDesconocida();
+      this.#soltarTodo();
       if (this.#armado) {
         this.#armado = false;
         // Se intenta la parada física por REST; si no hay red, no se presupone que llegó
@@ -181,7 +175,7 @@ export class PanelGemelo {
     const pad = c("div", { clase: "gem-pad" });
     const mandos = c("div", { clase: "gem-mandos", atributos: { "aria-label": "Mandos del gemelo" } }, [filaModo, pad, fuentes]);
     const secAyuda = this.#seccion("Mandos", [c("p", { clase: "gem-nota",
-      texto: "Cada botón sostiene el movimiento 4 s, como el ESP32. Esc o STOP lo cortan. Una entrada a la vez: al cambiar, primero STOP. El carrito hace un movimiento a la vez." })]);
+      texto: "Mantén presionado un botón para moverlo; al soltarlo se detiene. Un toque rápido lo mueve 4 s, como el ESP32. En DEMO puedes presionar dos a la vez (por ejemplo Avanzar + Girar derecha). En REAL el carrito hace uno a la vez: manda el último que presionaste. Esc o STOP lo cortan todo." })]);
 
     const dl = c("dl", { clase: "gem-datos" });
     const dato = (t) => {
@@ -228,7 +222,7 @@ export class PanelGemelo {
     });
     bPantalla.addEventListener("click", () => this.#visor.alternarPantallaCompleta().catch(() =>
       this.#avisar("Este navegador no permite pantalla completa aquí.", "aviso")));
-    stopEscena.addEventListener("click", () => this.#entradas.detener("stop-gemelo"));
+    stopEscena.addEventListener("click", () => { this.#soltarTodo(); this.#entradas.detener("stop-gemelo"); });
     segDemo.addEventListener("click", () => this.#cambiarModo("DEMO"));
     segReal.addEventListener("click", () => this.#cambiarModo("REAL"));
     bArmar.addEventListener("click", () => this.#armar());
@@ -244,6 +238,7 @@ export class PanelGemelo {
   // ----- Modo y armado -----
   async #cambiarModo(modo) {
     if (modo === this.#modo) return;
+    this.#soltarTodo();
     await this.#entradas.detener(`cambio a ${modo}`);      // STOP al cambiar (en REAL también la parada física)
     this.#modo = modo;
     this.#armado = false;
@@ -311,71 +306,93 @@ export class PanelGemelo {
       return;
     }
     if (respaldo) pad.append(Dom.crear("p", { clase: "gem-nota gem-pad-nota", texto: "Sin API: catálogo de respaldo del firmware (solo DEMO)." }));
-    this.#botonesPad.clear();
     for (const cmd of moviles) {
-      const nombre = NombresComando.variantes(cmd.nombre)[0];
       const b = Dom.crear("button", { clase: "gem-cmd", texto: Dom.nombreLegible(cmd.nombre),
         atributos: { type: "button", title: `${cmd.nombre} · código ${cmd.codigo}` } });
       b.append(Dom.crear("small", { texto: String(cmd.codigo) }));
-      // pointerdown (no click) para que dos dedos a la vez cuenten como dos botones
-      b.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        this.#sostenidos.add(nombre);
-        this.#pulsar(nombre);
-      });
-      const soltar = () => this.#sostenidos.delete(nombre);
-      b.addEventListener("pointerup", soltar);
-      b.addEventListener("pointercancel", soltar);
-      b.addEventListener("pointerleave", soltar);
-      b.addEventListener("click", (e) => { if (e.detail === 0) this.#pulsar(nombre); });   // teclado
-      this.#botonesPad.set(nombre, b);
+      this.#botonMantener(b, cmd);
       pad.append(b);
     }
     // DETENER: a todo lo ancho, debajo de los 8 movimientos (en REAL también para el carrito)
     const stop = Dom.crear("button", { clase: "gem-cmd gem-cmd-stop", atributos: { type: "button", title: "DETENER · código 9" } },
       [Dom.icono("bi-stop-fill"), Dom.crear("span", { texto: "Detener" })]);
-    stop.addEventListener("click", () => this.#entradas.detener("botones"));
+    stop.addEventListener("click", () => { this.#soltarTodo(); this.#entradas.detener("botones"); });
     pad.append(stop);
   }
 
-  /**
-   * Un botón del mando. Si OTRO movimiento sigue presionado (o aún corre), y esa pareja
-   * existe en el carrito (códigos 14–16), se manda el código combinado. Si la pareja no
-   * existe, el último botón gana: el ESP32 solo ejecuta un código a la vez.
-   */
-  async #pulsar(nombre) {
-    const ahora = Date.now();
-    const previo = this.#ultimoSimple;
-    const otros = new Set([...this.#sostenidos].filter((n) => n !== nombre));
-    if (previo && previo.nombre !== nombre && ahora - previo.hora < DURACIONES.movimientoMs) otros.add(previo.nombre);
+  // ----- Botones que se mantienen presionados (multitáctil: dos o más a la vez) -----
+  // · Mantener: se mueve mientras el dedo esté encima; al soltar, para ESE movimiento.
+  // · Toque rápido (< 300 ms): sigue 4 s, como el ESP32.
+  // · DEMO: los botones presionados a la vez se SUMAN (Avanzar + Girar derecha = curva).
+  // · REAL: el carrito hace uno a la vez; manda el último presionado y DETENER al soltar todos.
+  static TOQUE_MS = 300;
+  static RENOVAR_MS = 2000;
+  #presionados = new Map();       // pointerId → { cmd, desde }
+  #renovador = null;
 
-    let enviar = nombre;
-    let combo = null;
-    for (const otro of otros) {
-      combo = COMBINACIONES.find((c) => c.partes.includes(nombre) && c.partes.includes(otro));
-      if (combo) break;
-    }
-    if (combo && this.#entradas.porNombre(combo.comando)) {
-      enviar = combo.comando;
-      this.#ultimoSimple = null;
-    } else {
-      if (otros.size) {
-        this.#avisar(`Tu carrito no tiene «${[...otros].map(Dom.nombreLegible).join(" + ")} + ${Dom.nombreLegible(nombre)}» juntos: hace solo ${Dom.nombreLegible(nombre)}.`, "aviso");
+  #botonMantener(boton, cmd) {
+    const enviar = async (opciones) => {
+      const r = await this.#entradas.solicitar(cmd, "botones", opciones);
+      if (!r.ok && r.error) this.#avisar(r.error.message, "aviso");
+    };
+    boton.addEventListener("contextmenu", (e) => e.preventDefault());
+    boton.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try {
+        boton.setPointerCapture(e.pointerId);   // el botón recibe el "soltar" aunque el dedo se deslice
+      } catch {
+        // algunos navegadores no lo permiten: se suelta igual con pointerup/pointercancel
       }
-      this.#ultimoSimple = { nombre, hora: ahora };
-    }
-    const r = await this.#entradas.solicitarPorNombre(enviar, "botones");
-    if (!r.ok && r.error) this.#avisar(r.error.message, "aviso");
+      this.#presionados.set(e.pointerId, { cmd, desde: performance.now(), boton });
+      boton.dataset.presionado = "si";
+      enviar({ sumar: true, duracionMs: DURACIONES.maximaMs });
+      this.#programarRenovacion();
+    });
+    const soltar = (e) => {
+      const p = this.#presionados.get(e.pointerId);
+      if (!p) return;
+      this.#presionados.delete(e.pointerId);
+      if (![...this.#presionados.values()].some((x) => x.boton === boton)) delete boton.dataset.presionado;
+      const toque = performance.now() - p.desde < PanelGemelo.TOQUE_MS;
+      if (this.#modo === "DEMO") {
+        // Toque rápido: queda 4 s; mantener: se suelta solo ese movimiento
+        if (toque) this.#entradas.solicitar(cmd, "botones", { sumar: true });
+        else this.#entradas.soltar(cmd.nombre);
+      } else if (!toque) {
+        const queda = [...this.#presionados.values()].pop();
+        if (queda) this.#entradas.solicitar(queda.cmd, "botones");
+        else this.#entradas.detener("botones");
+      }
+      if (!this.#presionados.size) this.#programarRenovacion();
+    };
+    boton.addEventListener("pointerup", soltar);
+    boton.addEventListener("pointercancel", soltar);
+    // Teclado (Enter / Espacio): como un toque, 4 s
+    boton.addEventListener("click", (e) => { if (e.detail === 0) enviar({ sumar: true }); });
   }
 
-  /** Marca los botones del movimiento que corre ahora (uno o los dos de una combinación). */
-  #marcarActivos() {
-    const activo = this.#cinematica.activo?.nombre;
-    const partes = COMBINACIONES.find((c) => c.comando === activo)?.partes || (activo ? [activo] : []);
-    for (const [nombre, b] of this.#botonesPad) {
-      const si = partes.includes(nombre);
-      if ((b.dataset.activo === "si") !== si) b.dataset.activo = si ? "si" : "";
-    }
+  /** Mientras haya botones presionados se renueva su plazo (nunca se queda moviendo solo). */
+  #programarRenovacion() {
+    clearInterval(this.#renovador);
+    this.#renovador = null;
+    if (!this.#presionados.size) return;
+    this.#renovador = setInterval(() => {
+      const lista = [...this.#presionados.values()];
+      if (!lista.length) return this.#programarRenovacion();
+      if (this.#modo === "DEMO") {
+        for (const p of lista) this.#entradas.solicitar(p.cmd, "botones", { sumar: true, duracionMs: DURACIONES.maximaMs });
+      } else {
+        this.#entradas.solicitar(lista[lista.length - 1].cmd, "botones");
+      }
+    }, PanelGemelo.RENOVAR_MS);
+  }
+
+  /** Suelta todo lo presionado (cambio de modo, STOP, desconexión). */
+  #soltarTodo() {
+    this.#presionados.clear();
+    for (const b of this.#el.pad.querySelectorAll("[data-presionado]")) delete b.dataset.presionado;
+    this.#programarRenovacion();
   }
 
   #alCambiarStore() {
@@ -393,7 +410,6 @@ export class PanelGemelo {
   // ----- Pintado (máx. 4 veces por segundo desde el bucle) -----
   #pintar() {
     this.#ultimoPintado = Date.now();
-    this.#marcarActivos();
     const el = this.#el;
     const s = this.#store.get();
     const real = this.#modo === "REAL";

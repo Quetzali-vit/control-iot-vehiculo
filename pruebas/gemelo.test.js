@@ -90,6 +90,46 @@ test("Un paso que cruza el vencimiento solo integra la parte autorizada", () => 
   cerca(c.pose.x, TRACCION.velocidadOruga * 0.05, 1e-9);
 });
 
+test("Dos a la vez: AVANZAR + GIRAR_DERECHA avanza en curva a la derecha", () => {
+  const c = new Cinematica();
+  c.aplicar("AVANZAR", 2000, 0, { reemplazar: false });
+  c.aplicar("GIRAR_DERECHA", 2000, 0, { reemplazar: false });
+  assert.equal(c.activo.nombres.length, 2);
+  simular(c, 1);
+  assert.ok(c.pose.x > 0, "avanzó");
+  assert.ok(c.pose.rumbo < 0, "giró a la derecha");
+  cerca(c.pose.velR, 0, 1e-9);                     // oruga derecha quieta: [1,1] + [1,−1] = [1,0]
+});
+
+test("Dos a la vez: avanzar y subir el brazo al mismo tiempo", () => {
+  const c = new Cinematica();
+  c.aplicar("AVANZAR", 1000, 0, { reemplazar: false });
+  c.aplicar("SUBIR_BRAZO", 1000, 0, { reemplazar: false });
+  simular(c, 1);
+  cerca(c.pose.x, TRACCION.velocidadOruga, 1e-3);
+  cerca(c.pose.juntas.boom, ARTICULACIONES.boom.inicial + ARTICULACIONES.boom.velocidad, 0.3);
+});
+
+test("Soltar un botón para solo ese movimiento", () => {
+  const c = new Cinematica();
+  c.aplicar("AVANZAR", 5000, 0, { reemplazar: false });
+  c.aplicar("CABINA_IZQUIERDA", 5000, 0, { reemplazar: false });
+  const t = simular(c, 0.5);
+  c.soltar("AVANZAR");
+  const x = c.pose.x;
+  const giro = c.pose.juntas.turret;
+  simular(c, 0.5, t);
+  assert.equal(c.pose.x, x);
+  assert.ok(c.pose.juntas.turret > giro);
+});
+
+test("Sin «sumar», el nuevo reemplaza al anterior (como el ESP32)", () => {
+  const c = new Cinematica();
+  c.aplicar("AVANZAR", 5000, 0);
+  c.aplicar("SUBIR_BRAZO", 5000, 0);
+  assert.equal(c.activo.nombre, "SUBIR_BRAZO");
+});
+
 // ---------------------------------------------------------------- eventos WSS
 function sync() {
   const c = new Cinematica();
@@ -204,6 +244,18 @@ test("REAL: STOP pide la parada física aunque esté desarmado", async () => {
   const { e, llamadas } = entradas("REAL", false);
   await e.detener("stop");
   assert.deepEqual(llamadas, [["detener", "stop"]]);
+});
+
+test("DEMO: los botones con «sumar» se mueven juntos y soltar quita solo uno", async () => {
+  const { e, c, llamadas } = entradas("DEMO");
+  await e.solicitarPorNombre("AVANZAR", "botones");
+  await e.solicitarPorNombre("CABINA_DERECHA", "botones");
+  assert.deepEqual(c.activo.nombres, ["CABINA_DERECHA"], "sin sumar reemplaza");
+  await e.solicitar({ nombre: "AVANZAR", codigo: 1 }, "botones", { sumar: true });
+  assert.deepEqual(c.activo.nombres.sort(), ["AVANZAR", "CABINA_DERECHA"]);
+  e.soltar("AVANZAR");
+  assert.deepEqual(c.activo.nombres, ["CABINA_DERECHA"]);
+  assert.equal(llamadas.length, 0);
 });
 
 test("Cambiar de entrada manda STOP primero", async () => {

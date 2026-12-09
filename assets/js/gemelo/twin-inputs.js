@@ -51,7 +51,14 @@ export class EntradasGemelo {
     return this.solicitar(this.porNombre(nombre), fuente);
   }
 
-  async solicitar(comando, fuente) {
+  /**
+   * @param {object} comando        comando del catálogo
+   * @param {string} fuente         quién lo pide (aparece en pantalla)
+   * @param {{sumar?: boolean, duracionMs?: number}} [opciones]
+   *   sumar: en DEMO se agrega a lo que ya se mueve (botones presionados a la vez).
+   *   El carrito real hace uno a la vez: en REAL el último reemplaza al anterior.
+   */
+  async solicitar(comando, fuente, { sumar = false, duracionMs = DURACIONES.movimientoMs } = {}) {
     if (!comando) return { ok: false, motivo: "sin_comando" };
     if (comando.nombre === COMANDO_STOP) return this.detener(fuente);
 
@@ -61,7 +68,7 @@ export class EntradasGemelo {
     const nombre = NombresComando.variantes(comando.nombre)[0];
 
     if (this.#modo() === "DEMO") {
-      this.#cinematica.aplicar(nombre, DURACIONES.movimientoMs, Date.now());
+      this.#cinematica.aplicar(nombre, duracionMs, Date.now(), { reemplazar: !sumar });
       this.#alOrden({ nombre, codigo: comando.codigo, fuente, destino: "simulador" });
       return { ok: true };
     }
@@ -72,6 +79,11 @@ export class EntradasGemelo {
     this.#sync.notarEnvio(comando.codigo, Date.now());
     this.#alOrden({ nombre, codigo: comando.codigo, fuente, destino: "REST" });
     return this.#coordinador.solicitar(comando, fuente);
+  }
+
+  /** Se dejó de presionar un botón: en DEMO solo se suelta ese movimiento. */
+  soltar(nombre) {
+    if (this.#modo() === "DEMO") this.#cinematica.soltar(NombresComando.variantes(nombre)[0]);
   }
 
   /** STOP prioritario. En REAL se pide la parada física aunque esté desarmado. */

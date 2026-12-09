@@ -120,13 +120,4 @@ export const CATALOGO_RESPALDO = Object.freeze([
 ].map(Object.freeze));
 
 // Comandos que no mueven nada en el modelo (se muestran como último comando).
-// Dos botones a la vez: SOLO las parejas que el carrito tiene como un código propio
-// (firmware: el bit de cada movimiento se suma, p. ej. AVANZAR 0x0008 + GIRO IZQ 0x0001 = 0x0009).
-// Cualquier otra pareja no existe en el ESP32: gana el último botón.
-export const COMBINACIONES = Object.freeze([
-  { partes: ["AVANZAR", "GIRAR_IZQUIERDA"], comando: "AVANZAR_GIRO_IZQUIERDA" },      // 14
-  { partes: ["RETROCEDER", "CABINA_IZQUIERDA"], comando: "RETROCEDER_GIRO_IZQ_PALA" }, // 15
-  { partes: ["AVANZAR", "CABINA_IZQUIERDA"], comando: "AVANZAR_GIRO_IZQ_PALA" },       // 16
-].map(Object.freeze));
-
 export const COMANDOS_SIN_MOVIMIENTO = Object.freeze(["ENCENDER_APAGAR", "SONIDO", "LUZ"]);
