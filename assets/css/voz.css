@@ -91,8 +91,17 @@
 /* Celular en HORIZONTAL: la ventana NO se desliza. Dos columnas:
    izquierda micrófono, escribir, DETENER; derecha estado y ayudas (se deslizan
    solas dentro de su recuadro). La propuesta de la IA aparece encima de la derecha. */
-@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
-  .voz-ventana[open] { display: flex; flex-direction: column; overflow: hidden; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .voz-ventana[open] {
+    position: fixed; inset: 0; margin: 0;
+    width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none;
+    border: 0; border-radius: 0; box-shadow: none;
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain;
+  }
+  .voz-ventana .gestos-sub { display: none; }
+  .voz-ventana .btn-gesto.detener { width: 100%; justify-content: center; margin-left: 0; }
   .voz-ventana .gestos-cabeza { flex: none; margin-bottom: 6px; }
   .voz-ventana .gestos-cabeza h2 { font-size: 1.05rem; }
   .voz-ventana .gestos-cerrar { padding: 4px 10px; }
