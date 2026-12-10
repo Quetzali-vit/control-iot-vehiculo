@@ -88,6 +88,7 @@ export class ArmadorPlan {
     const giro90 = Calibracion.giro90();
     const pasos = [];
     const textos = [];
+    const tramos = [];   // para juntar en el texto los pedazos seguidos del mismo comando
     for (const crudo of crudos) {
       const paso = ArmadorPlan.leerPaso(crudo);
       if (!paso) return { ok: false, motivo: "Un paso de la IA viene mal formado" };
@@ -107,7 +108,15 @@ export class ArmadorPlan {
         textos.push(`${Dom.nombreLegible(comando)} ${grados}°`);
       } else {
         total = acotar(paso.ms, C.PASO_MIN_MS, C.PASO_MAX_MS);
-        textos.push(`${Dom.nombreLegible(comando)} ${segundos(total)}`);
+        // Pedazos seguidos del mismo comando («avanza 5 s» = 2.5 s + 2.5 s) se leen como uno solo
+        const previo = tramos[tramos.length - 1];
+        if (previo && previo.comando === comando && previo.ms !== undefined && textos.length === previo.indice + 1) {
+          previo.ms += total;
+          textos[previo.indice] = `${Dom.nombreLegible(comando)} ${segundos(previo.ms)}`;
+        } else {
+          tramos.push({ comando, ms: total, indice: textos.length });
+          textos.push(`${Dom.nombreLegible(comando)} ${segundos(total)}`);
+        }
       }
       // Un tramo largo (un giro de 360°) se parte en pedazos de ≤ 3.5 s del mismo comando
       const partes = Math.max(1, Math.ceil(total / C.PASO_MAX_MS));
