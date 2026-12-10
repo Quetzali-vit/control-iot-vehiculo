@@ -88,6 +88,50 @@
   .voz-prop-botones .btn-gesto { flex: 1 1 auto; justify-content: center; }
 }
 
+/* Celular en HORIZONTAL: la ventana NO se desliza. Dos columnas:
+   izquierda micrófono, escribir, DETENER; derecha estado y ayudas (se deslizan
+   solas dentro de su recuadro). La propuesta de la IA aparece encima de la derecha. */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  .voz-ventana[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .voz-ventana .gestos-cabeza { flex: none; margin-bottom: 6px; }
+  .voz-ventana .gestos-cabeza h2 { font-size: 1.05rem; }
+  .voz-ventana .gestos-cerrar { padding: 4px 10px; }
+  .voz-ventana .gestos-cuerpo {
+    flex: 1; min-height: 0; position: relative;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px;
+  }
+  .voz-ventana .gestos-izq { min-height: 0; display: flex; flex-direction: column; }
+  .voz-ventana .voz-escenario { flex: none; padding: 8px 10px; gap: 10px; }
+  .voz-ventana .voz-mic { width: 64px; height: 64px; font-size: .72rem; gap: 2px; }
+  .voz-ventana .voz-mic .bi { font-size: 1.4rem; }
+  .voz-ventana .voz-oido { margin: 2px 0 3px; font-size: .95rem; }
+  .voz-ventana .voz-pista { font-size: .74rem; line-height: 1.2; }
+  .voz-ventana .voz-escribir { flex: none; margin-top: 6px; }
+  .voz-ventana .voz-escribir .voz-texto { min-height: 36px; padding: 4px 10px; font-size: .88rem; }
+  .voz-ventana .voz-escribir .btn-gesto { min-height: 36px; padding: 4px 10px; }
+  .voz-ventana .voz-progreso { margin-top: 4px; font-size: .82rem; }
+  .voz-ventana .gestos-controles { flex: none; margin-top: 6px; }
+  .voz-ventana .btn-gesto.detener { min-height: 38px; }
+  .voz-ventana .gestos-motivo { margin-top: 4px; font-size: .78rem; line-height: 1.2; }
+
+  .voz-ventana .gestos-der {
+    min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    touch-action: pan-y; scrollbar-width: thin;
+  }
+  .voz-ventana .gestos-estado { font-size: .8rem; line-height: 1.25; }
+  .voz-ventana .gestos-der .tel-ayuda summary { min-height: 32px; }
+
+  .voz-ventana .voz-propuesta {
+    position: absolute; top: 0; right: 0; z-index: 2; margin: 0;
+    width: calc((100% - 10px) / 2.15); max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 10px; background: #160f2a;
+  }
+  .voz-ventana .voz-prop-titulo { font-size: 1rem; }
+  .voz-ventana .voz-prop-pasos { font-size: .82rem; }
+  .voz-ventana .voz-prop-oido { margin-bottom: 6px; font-size: .76rem; }
+  .voz-ventana .voz-prop-botones .btn-gesto { min-height: 38px; padding: 4px 8px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .voz-mic, .voz-mic[data-estado="escuchando"] { animation: none; transition: none; }
 }
