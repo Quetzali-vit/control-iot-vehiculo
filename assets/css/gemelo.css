@@ -124,6 +124,15 @@ body[data-vista="gemelo"] .detener-flotante { display: none; }
   border: 1px solid rgba(255, 184, 28, 0.5); background: transparent; color: var(--ambar); font-weight: 600; font-size: 0.8rem;
 }
 .gem-armar[hidden] { display: none; }
+/* Encender / apagar (código 10): verde encendido, gris apagado */
+.gem-potencia {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid var(--borde); background: rgba(0, 0, 0, 0.35); color: var(--suave);
+  font-weight: 700; font-size: 0.8rem; white-space: nowrap; touch-action: manipulation;
+}
+.gem-potencia[data-potencia="on"] { border-color: rgba(53, 224, 138, 0.7); background: rgba(53, 224, 138, 0.16); color: var(--ok); }
+.gem-potencia[aria-busy="true"] { opacity: 0.6; }
+.gem-potencia:focus-visible { outline: 3px solid var(--ambar-claro); outline-offset: 2px; }
 
 .gem-pad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .gem-cmd {

@@ -114,7 +114,7 @@ export const CATALOGO_RESPALDO = Object.freeze([
   { nombre: "GIRAR_IZQUIERDA", codigo: 3 }, { nombre: "GIRAR_DERECHA", codigo: 4 },
   { nombre: "SUBIR_BRAZO", codigo: 5 }, { nombre: "BAJAR_BRAZO", codigo: 6 },
   { nombre: "CABINA_DERECHA", codigo: 7 }, { nombre: "CABINA_IZQUIERDA", codigo: 8 },
-  { nombre: "DETENER", codigo: 9 },
+  { nombre: "DETENER", codigo: 9 }, { nombre: "ENCENDER_APAGAR", codigo: 10 },
   { nombre: "AVANZAR_GIRO_IZQUIERDA", codigo: 14 }, { nombre: "RETROCEDER_GIRO_IZQ_PALA", codigo: 15 },
   { nombre: "AVANZAR_GIRO_IZQ_PALA", codigo: 16 },
 ].map(Object.freeze));

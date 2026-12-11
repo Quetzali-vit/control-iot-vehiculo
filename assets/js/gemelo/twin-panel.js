@@ -20,6 +20,7 @@ const ETAPAS = { en_cola: "en cola", solicitado: "solicitado", aceptado: "acepta
 export class PanelGemelo {
   static BOTONES = Object.freeze(["AVANZAR", "RETROCEDER", "GIRAR_IZQUIERDA", "GIRAR_DERECHA",
     "SUBIR_BRAZO", "BAJAR_BRAZO", "CABINA_DERECHA", "CABINA_IZQUIERDA"]);
+  static POTENCIA = "ENCENDER_APAGAR";
 
   #deps;
   #store;
@@ -38,6 +39,8 @@ export class PanelGemelo {
   #latRenderMs = null;
   #ultimoPintado = 0;
   #firmaPad = null;
+  #encendidoDemo = false;       // encendido del SIMULADOR (DEMO no toca el estado del carrito)
+  #enviandoPotencia = false;
 
   /**
    * @param {{contenedor: HTMLElement, coordinador: object, store: object, avisar: Function, ws: object,
@@ -152,10 +155,12 @@ export class PanelGemelo {
     const segDemo = c("button", { clase: "gem-seg", texto: "DEMO", atributos: { type: "button", "aria-pressed": "true" } });
     const segReal = c("button", { clase: "gem-seg", texto: "REAL", atributos: { type: "button", "aria-pressed": "false" } });
     const bArmar = boton("gem-armar", "Rearmar", "bi-arrow-repeat");
+    // Encender / apagar (código 10): en DEMO solo cambia el simulador; en REAL lo manda al carrito
+    const bPotencia = boton("gem-potencia", "Apagado", "bi-power", { "aria-pressed": "false", "data-potencia": "off" });
     const modoTxt = c("p", { clase: "gem-nota" });
     const vehiculo = c("p", { clase: "gem-vehiculo" });
     const filaModo = c("div", { clase: "gem-modo-fila" }, [
-      c("div", { clase: "gem-segs", atributos: { role: "group", "aria-label": "Modo" } }, [segDemo, segReal]), bArmar]);
+      c("div", { clase: "gem-segs", atributos: { role: "group", "aria-label": "Modo" } }, [segDemo, segReal]), bPotencia, bArmar]);
     const secModo = this.#seccion("Modo", [modoTxt, vehiculo]);
 
     const ind = c("div", { clase: "gem-inds" });
@@ -202,7 +207,7 @@ export class PanelGemelo {
     const escena = c("div", { clase: "gem-escena" }, [carga, insignias, herramientas, ultimoLinea, stopEscena, detalles]);
     contenedor.replaceChildren(c("div", { clase: "gem" }, [escena, mandos]));
 
-    Object.assign(this.#el, { carga, escena, insModo, insPose, segDemo, segReal, bArmar, modoTxt, vehiculo, chips, pad,
+    Object.assign(this.#el, { carga, escena, insModo, insPose, segDemo, segReal, bArmar, bPotencia, modoTxt, vehiculo, chips, pad,
       datos, aviso, jer, bPantalla, bGestos, bGiro, bVoz, ultimoLinea });
 
     const alternarDetalles = (abrir = detalles.hidden) => {
@@ -226,9 +231,46 @@ export class PanelGemelo {
     segDemo.addEventListener("click", () => this.#cambiarModo("DEMO"));
     segReal.addEventListener("click", () => this.#cambiarModo("REAL"));
     bArmar.addEventListener("click", () => this.#armar());
+    bPotencia.addEventListener("click", () => this.#alternarPotencia());
     bGestos.addEventListener("click", () => this.#abrirFuente("gestos"));
     bGiro.addEventListener("click", () => this.#abrirFuente("giroscopio"));
     bVoz.addEventListener("click", () => this.#abrirFuente("voz"));
+  }
+
+  // ----- Encender / apagar -----
+  // DEMO: solo cambia el estado del simulador (no sale nada hacia el carrito).
+  // REAL: manda ENCENDER_APAGAR por el mismo coordinador de CONTROL y, si la API lo acepta,
+  //       alterna el estado compartido (igual que el botón de CONTROL; el ESP32 también alterna).
+  get #encendido() {
+    return this.#modo === "REAL" ? Boolean(this.#store.get().encendido) : this.#encendidoDemo;
+  }
+
+  async #alternarPotencia() {
+    if (this.#enviandoPotencia) return;
+    const cmd = this.#entradas.porNombre(PanelGemelo.POTENCIA);
+    if (!cmd) {
+      this.#avisar("Encender / apagar no está en el catálogo de este carrito.", "aviso");
+      return;
+    }
+    this.#enviandoPotencia = true;
+    this.#el.bPotencia.setAttribute("aria-busy", "true");
+    try {
+      const r = await this.#entradas.solicitar(cmd, "botones");
+      if (!r.ok) {
+        if (r.error) this.#avisar(r.error.message, "aviso");
+        return;
+      }
+      if (this.#modo === "REAL") {
+        // Al encender, el carrito arranca sonando (mismo criterio que CONTROL)
+        this.#store.set({ encendido: !this.#store.get().encendido, sonido: true });
+      } else {
+        this.#encendidoDemo = !this.#encendidoDemo;
+      }
+    } finally {
+      this.#enviandoPotencia = false;
+      this.#el.bPotencia.removeAttribute("aria-busy");
+      this.#pintar();
+    }
   }
 
   #seccion(titulo, hijos) {
@@ -417,6 +459,11 @@ export class PanelGemelo {
     el.segDemo.setAttribute("aria-pressed", String(!real));
     el.segReal.setAttribute("aria-pressed", String(real));
     el.bArmar.hidden = !real || this.#armado;      // solo aparece si REAL se desarmó (por ejemplo, se perdió la conexión)
+    const encendido = this.#encendido;
+    el.bPotencia.dataset.potencia = encendido ? "on" : "off";
+    el.bPotencia.setAttribute("aria-pressed", String(encendido));
+    el.bPotencia.querySelector("span").textContent = encendido ? "Encendido" : "Apagado";
+    el.bPotencia.title = `Encender / apagar · código 10 (${encendido ? "encendido" : "apagado"}${real ? "" : ", simulador"})`;
     el.modoTxt.textContent = real
       ? (this.#armado ? "Las órdenes salen por REST; el modelo se mueve con los eventos WSS." : "Desarmado: el modelo solo sigue los eventos WSS (también los del joystick de CONTROL).")
       : "Simulador local: ninguna orden sale hacia el carrito.";
